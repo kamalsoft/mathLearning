@@ -123,10 +123,16 @@ Mastery gate: `isMastered` = at least 20 recorded drills in the skill's `last20`
   - PDF: `buildWorksheetPdf` and `downloadWorksheetPdf` (`src/lib/worksheetPdf.ts`), reused with `assignmentWorksheet`.
 - **Routes:**
   - `GET /api/assignments`: `{ assignments: [{ ...assignment, submissions }] }`. Each submission has `hasUpload`, not the file name.
-  - `POST /api/assignments` with `{ action: "generate", count?, seed? }`: returns the assignment (201 is not used; 200).
+  - `POST /api/assignments` with `{ action: "generate", count?, seed? }`: admin only (learners and demo visitors get 403; learners receive assignments, they do not create them). Returns the assignment (200). Refused with 409 while the caller has an open assignment (no submission yet).
   - `POST /api/assignments/{id}/submissions` (multipart): `answers` JSON array of `{ n, submitted }`, optional `file` (JPEG, PNG or PDF, 5 MB). Returns 201 with the graded submission.
   - `PATCH /api/assignments/{id}/submissions/{sid}/review`: `{ overall (≤1000), items: { [n]: note (≤500) } }`. Sets status to `reviewed`.
   - `GET /api/assignments/{id}/submissions/{sid}/file`: the uploaded file.
+- **Admin management (`AssignmentsView.tsx`, tab "Assignments" in the admin console):** Templates, Create and assign, Learner status, Trends. All routes use `requireAdmin` and work on both stores:
+  - `GET /api/admin/assignments`: every learner's assignments with status `open | submitted | reviewed`. Filters `status`, `learnerId`, `templateId`, `stage`, `skill`, `tier`, `page`, `pageSize` (≤100). Bad or unknown `learnerId` gives 404; bad filters give 422 with `fields`.
+  - `GET /api/admin/assignments/templates`: the bank with `timesUsed`; `?id=` returns one template with its items and answers.
+  - `POST /api/admin/assignments/assign` `{ learnerId, templateId?, replace?, schedule? }`: 201 with `nextDue`. No `templateId` means the system picks from the learner's level. An open assignment gives 409 unless `replace` is true (replace removes only open assignments with no submission).
+  - `GET /api/admin/assignments/trends`: completion rate, average time and score, by skill and by template. Averages stay hidden under 3 completed assignments (`MIN_TREND_SAMPLE`).
+  - Helpers: `src/lib/adminAssignments.ts`, `assignNext` in `src/lib/assignmentStore.ts`, `summarizeTrends` in `src/lib/assignmentTracking.ts`, `nextPeriodStart` in `src/lib/assignmentSchedule.ts`. The chosen schedule is not stored (BUG-011): it shapes only that assignment's `periodKey` and the next-due date.
 - **Tracking (migration 007):** assignments may carry `templateId`, `periodKey`, `tier`, `startedAt`; submissions carry `durationSec`. `POST /api/assignments/{id}/start` sets `startedAt` once (first open wins) and returns `{ startedAt }`; demo visitors get 403. The server computes `durationSec` from `startedAt` at submit. Template history: table `assignment_template_history` (SQLite) or `templateHistory` in the JSON file, read for the six-month window. The cap of 50 assignments is unchanged; history is not capped. Pure helpers: `src/lib/assignmentTracking.ts`.
 - **Storage:** `data/assignments.json` (schemaVersion 1; at most 50 assignments, 20 submissions each). Uploads go to `data/uploads/` under random names. That folder is git-ignored, and dropped submissions delete their files.
 - **Tests:** `tests/assignmentView.test.ts` (learner sheet has no answer field). The route and store tests are in `tests/assignments.test.ts`, `tests/assignmentStore.test.ts` and `tests/assignmentUpload.test.ts`.

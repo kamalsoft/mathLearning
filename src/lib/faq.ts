@@ -1,5 +1,9 @@
 // Help & FAQ content for /help. Answers are checked against the code paths named in the comments; keep them in step when rules change.
+// Numbers come from the constants in skills.ts, so the text cannot drift from the rules.
 import type { FaqCategory } from "@/lib/faqFilter";
+import { DECAY_ACCURACY, DECAY_HOURS, MASTERY_THRESHOLD, MASTERY_WINDOW } from "@/lib/skills";
+
+export const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 export interface FaqItem { id: string; q: string; a: string; category: FaqCategory }
 
@@ -44,13 +48,13 @@ export const FAQ: FaqItem[] = [
     id: "next-skill",
     category: "Practice",
     q: "How do I move to the next skill or stage?",
-    a: "A skill is mastered when you have done the minimum number of drills and at least 90% of your last 20 drills are correct (the default targets). The next skill opens when the skill is mastered and the stage rules are met. The administrator can change these targets.",
+    a: `A skill is mastered when you have done the minimum number of drills and at least ${pct(MASTERY_THRESHOLD)} of your last ${MASTERY_WINDOW} drills are correct (the default targets). The next skill opens when the skill is mastered and the stage rules are met. The administrator can change these targets.`,
   },
   {
     id: "next-line",
     category: "Practice",
     q: "What does the \"Next:\" line in the header mean?",
-    a: "It names the skill that opens next and what your active skill still needs, for example how many of your last 20 drills must be right. It uses the targets the administrator has set.",
+    a: `It names the skill that opens next and what your active skill still needs, for example how many of your last ${MASTERY_WINDOW} drills must be right. It uses the targets the administrator has set.`,
   },
   {
     id: "saved-on-device",
@@ -62,7 +66,7 @@ export const FAQ: FaqItem[] = [
     id: "report",
     category: "Report",
     q: "What does the Report show?",
-    a: "A composite index and badges, skill mastery, an error heatmap, regression and decay alerts (skills not practised for more than 72 hours, or below 85% accuracy, are flagged), assignment tracking and attempt history.",
+    a: `A composite index and badges, skill mastery, an error heatmap, regression and decay alerts (skills not practised for more than ${DECAY_HOURS} hours, or below ${pct(DECAY_ACCURACY)} accuracy, are flagged), assignment tracking and attempt history.`,
   },
   {
     id: "theme",

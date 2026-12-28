@@ -28,6 +28,12 @@ export function insertSessionLog(db: Db, userId: string, e: SessionLogEntry, sou
 }
 
 
+// Drill entries at or after sinceIso (ISO strings compare in time order).
+export function countSessionLogsSince(db: Db, userId: string, sinceIso: string): number {
+  const row = db.prepare("SELECT COUNT(*) AS n FROM session_logs WHERE user_id = ? AND at >= ?").get(userId, sinceIso) as { n: number };
+  return row.n;
+}
+
 export function clearSessionLogs(db: Db, userId: string): void {
   db.prepare("DELETE FROM session_logs WHERE user_id = ?").run(userId);
 }

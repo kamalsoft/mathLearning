@@ -11,8 +11,14 @@ import type { RulesConfig } from "@/lib/rules";
 import type { PathConfig } from "@/lib/path";
 
 // "saving" is set while a save is in flight; "offline" means the browser copy holds the change and the server was not reached;
-// "kept" means the server refused an unlock, kept its own copy, and the browser copy was replaced with it.
-export type Status = "loading" | "saving" | "saved" | "offline" | "error" | "kept";
+// "refused" means the server refused a change (a Locked: 422). The browser copy is kept on screen and on this device; the server copy is not used.
+export type Status = "loading" | "saving" | "saved" | "offline" | "error" | "refused";
+
+// What a Locked: refusal means for the learner. Exact about what is and is not saved.
+export function refusalNotice(raw: string): string {
+  const reason = raw.replace(/^Locked:\s*/, "");
+  return `Not saved on the server: ${reason}. Your other changes are still on screen and on this device, but the server does not have them yet. Reload the saved copy to discard them.`;
+}
 
 // Keeps whichever copy was updated last; the browser mirror wins when it holds unsynced progress.
 export function pickNewerState(server: LearnerState, mirror: LearnerState | null): LearnerState {
@@ -31,6 +37,7 @@ interface StudioCtx {
   rules: RulesConfig | undefined; // admin level rules (undefined until loaded = defaults)
   answer: (input: AnswerInput) => SubmitResult | null;
   setActiveSkill: (skill: LearnerState["activeSkill"]) => void;
+  practiceLimit: string | null;   // demo visitors: the server's 429 text once the drill cap is reached
 }
 
 const Ctx = createContext<StudioCtx | null>(null);
@@ -39,6 +46,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<LearnerState | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [message, setMessage] = useState<string | null>(null);
+  const [practiceLimit, setPracticeLimit] = useState<string | null>(null);
   const kernel = useMemo(() => createStudioKernel(), []);
   const uid = useAuth().user?.id ?? "";
   const latest = useRef<LearnerState | null>(null);
@@ -85,15 +93,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       if (res.status === 422) {
         const raw = String((await res.json().catch(() => ({}))).error ?? "");
         if (raw.startsWith("Locked:")) {
-          // The browser copy asked for an unlock the server does not allow: take the server copy and keep the raw reason in Details.
-          const server = await fetch("/api/state").then((r) => (r.ok ? (r.json() as Promise<LearnerState>) : null)).catch(() => null);
-          if (server) {
-            latest.current = server;
-            setState(server);
-            saveMirror(server, uid);
-          }
-          setStatus("kept");
-          setMessage(raw);
+          // The server refused this change only. Local work stays visible and on this device; nothing is replaced silently.
+          setStatus("refused");
+          setMessage(refusalNotice(raw));
           return;
         }
         throw new Error(raw || "HTTP 422");
@@ -166,6 +168,10 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ kind: "drill", entry: { skill: input.spec.skill, correct: result.grade.correct, errorTag: result.grade.errorTag, latencyMs: input.latencyMs, hintsUsed: input.hintsUsed } }),
+    }).then(async (r) => {
+      if (r.status !== 429) return;
+      const j = (await r.json().catch(() => null)) as { error?: string } | null;
+      setPracticeLimit(j?.error ?? "Demo practice limit reached. Sign up to keep practising.");
     }).catch(() => undefined);
     return result;
   }, [commit, kernel]);
@@ -176,7 +182,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     commit({ ...current, activeSkill: skill, updatedAt: new Date().toISOString() });
   }, [commit]);
 
-  const value = useMemo<StudioCtx>(() => ({ state, status, message, kernel, path, rules, answer, setActiveSkill }), [state, status, message, kernel, path, rules, answer, setActiveSkill]);
+  const value = useMemo<StudioCtx>(() => ({ state, status, message, kernel, path, rules, answer, setActiveSkill, practiceLimit }), [state, status, message, kernel, path, rules, answer, setActiveSkill, practiceLimit]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

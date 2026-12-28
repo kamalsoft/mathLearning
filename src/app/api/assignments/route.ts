@@ -1,8 +1,8 @@
-// GET: the caller's assignments without answer keys. POST {action:"generate", count?, seed?}: build one from the caller's level.
+// GET: the caller's assignments without answer keys. POST {action:"generate", count?, seed?}: admin only (learners receive assignments, they do not generate them).
 import { NextResponse } from "next/server";
 import { assignmentFromTemplate, assignmentLevel, assignmentSkills, ASSIGNMENT_MAX_COUNT, ASSIGNMENT_MIN_COUNT } from "@/lib/assignments";
 import { selectAssignment } from "@/lib/assignmentSelect";
-import { createAssignment, listTemplateHistory, loadAssignments } from "@/lib/assignmentStore";
+import { assignNext, listTemplateHistory, loadAssignments } from "@/lib/assignmentStore";
 import { errorResponse, loadLearnerState, publicAssignment, publicSubmission } from "@/lib/assignmentHttp";
 import { loadPath } from "@/lib/pathStore";
 import { requireSection } from "@/lib/auth/guard";
@@ -29,8 +29,10 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireSection(request, "assignments");
   if (auth instanceof NextResponse) return auth;
-  // Demo visitors may view and print assignments but never generate them (BUG-001). Same refusal as requireSubmitting.
-  if (auth.user.isDemo) return NextResponse.json({ error: "Available after you sign up to the app", section: "assignments" }, { status: 403 });
+  // Owner decision: generating is admin-only. Learners and demo visitors get 403 (demo visitors also never generate, BUG-001).
+  if (auth.user.isDemo || auth.user.role !== "admin") {
+    return NextResponse.json({ error: "Only an admin can create assignments", section: "assignments" }, { status: 403 });
+  }
   const read = await readJsonBody(request);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });
   const body = read.body as { action?: unknown; count?: unknown; seed?: unknown } | null;
@@ -61,7 +63,7 @@ export async function POST(request: Request) {
       excludeIds: listTemplateHistory(auth.userDir, now),
     });
     const assignment = assignmentFromTemplate({ selection, count: count as number | undefined, seed: seed as number, now });
-    await createAssignment(auth.userDir, assignment);
+    await assignNext(auth.userDir, assignment, false);
     return NextResponse.json(publicAssignment(assignment));
   } catch (err) {
     if (err instanceof RangeError) return NextResponse.json({ error: err.message }, { status: 422 });

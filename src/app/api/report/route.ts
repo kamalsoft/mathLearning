@@ -5,9 +5,10 @@ import { requireSection } from "@/lib/auth/guard";
 import { summarizeAttempt, type QuizItemResult } from "@/lib/reportScoring";
 import { SKILL_ORDER, type SkillId } from "@/lib/skills";
 import { readJsonBody } from "@/lib/validateState";
-import { appendAttempt, appendSessionLog, readAttempts } from "@/lib/userDataStore";
+import { appendAttempt, appendSessionLog, countSessionLogsSince, readAttempts } from "@/lib/userDataStore";
 import { StoreValidationError } from "@/lib/db/errors";
 import { demoItemsFor } from "@/lib/demoAccessStore";
+import { DEMO_PRACTICE_LIMIT, DEMO_PRACTICE_LIMIT_TEXT, DEMO_PRACTICE_WINDOW_MS } from "@/lib/demoAccess";
 
 export const runtime = "nodejs";
 
@@ -66,6 +67,10 @@ export async function POST(request: Request) {
       }
       if (auth.user.isDemo && !demoItemsFor("practice").includes(e.skill)) {
         return NextResponse.json({ error: "Available after you sign up to the app", section: "practice" }, { status: 403 });
+      }
+      // Demo practice cap: drills recorded in the rolling window; the check runs before anything is written.
+      if (auth.user.isDemo && countSessionLogsSince(auth.userDir, new Date(Date.now() - DEMO_PRACTICE_WINDOW_MS).toISOString()) >= DEMO_PRACTICE_LIMIT) {
+        return NextResponse.json({ error: DEMO_PRACTICE_LIMIT_TEXT, limit: DEMO_PRACTICE_LIMIT }, { status: 429 });
       }
       // Copy only known fields; never persist whatever else the client sent.
       appendSessionLog(auth.userDir, {

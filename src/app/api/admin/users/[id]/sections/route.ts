@@ -7,6 +7,7 @@ import { migrateState } from "@/lib/migrate";
 import { loadRules } from "@/lib/rulesStore";
 import { loadPath } from "@/lib/pathStore";
 import { persistLearnerState, readStoredState } from "@/lib/userDataStore";
+import { readJsonBody } from "@/lib/validateState";
 import { ERRORS_SECTION, sectionStatuses, type SectionOverride } from "@/lib/sections";
 import { StaleStateError, StoreValidationError } from "@/lib/db/errors";
 
@@ -45,7 +46,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const ctx = await loadLearner(request, params);
     if ("res" in ctx) return ctx.res;
     if (ctx.user.isDemo) return NextResponse.json({ error: "Demo accounts are not gated" }, { status: 422 });
-    const body = (await request.json().catch(() => null)) as { section?: unknown; note?: unknown } | null;
+    const read = await readJsonBody(request);
+    if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });
+    const body = read.body as { section?: unknown; note?: unknown } | null;
     const section = body?.section;
     const note = typeof body?.note === "string" ? body.note.trim().slice(0, NOTE_MAX) : "";
     if (!Number.isInteger(section) || (section as number) < 1 || (section as number) > ERRORS_SECTION) {

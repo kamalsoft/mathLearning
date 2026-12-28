@@ -1,42 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { FAQ } from "@/lib/faq";
-import { HelpFaq } from "@/components/help/HelpFaq";
+import { HelpCenter } from "@/components/help/HelpCenter";
 
 export const metadata: Metadata = {
-  title: "Help & FAQ",
-  description: "How to get started with Mental Math Atelier, and answers to common questions.",
+  title: "Help",
+  description: "Start here, step-by-step guides, what the app messages mean, demo and account help, and a glossary.",
 };
-
-const STEPS = [
-  "Learn: read the lesson for your current stage. Each rule card has a worked example.",
-  "Practice: answer drills for your active skill. Your progress is saved as you go.",
-  "Assignments: print or download a sheet built from your level, complete it, then check your answers.",
-  "Report: see your mastery, error patterns and attempt history.",
-];
-
 
 export default function HelpPage() {
   return (
-    <main className="mx-auto max-w-3xl space-y-8 p-6">
+    <main className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
       <header className="space-y-3">
-        <Link href="/" className="btn inline-flex min-h-10 items-center">← Back to Mental Math Atelier</Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Help &amp; FAQ</h1>
+        <Link href="/" className="inline-flex min-h-10 items-center text-sky-200 underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]">← Back to Mental Math Atelier</Link>
+        <h1 className="text-2xl font-semibold tracking-tight">Help</h1>
+        <p className="max-w-2xl text-slate-300">Step-by-step guides, what the sync messages and locks mean, and answers to common questions.</p>
       </header>
 
-      <section aria-labelledby="getting-started" className="space-y-3 rounded-xl bg-[#131a26] p-6 ring-1 ring-white/10">
-        <h2 id="getting-started" className="text-lg font-semibold">Getting started</h2>
-        <ol className="list-decimal space-y-2 pl-5 text-slate-300">
-          {STEPS.map((s) => <li key={s}>{s}</li>)}
-        </ol>
-      </section>
-
-      <HelpFaq items={FAQ} />
-
-      <section aria-labelledby="account-help" className="space-y-2 rounded-xl bg-[#131a26] p-6 ring-1 ring-white/10">
-        <h2 id="account-help" className="text-lg font-semibold">Account questions</h2>
-        <p className="text-slate-300">For sign-in problems, approval, password help or changes to your account, contact your administrator.</p>
-      </section>
+      <HelpCenter />
     </main>
   );
 }

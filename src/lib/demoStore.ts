@@ -10,7 +10,7 @@ import { clearLearnerState, saveLearnerState } from "./db/repositories/learnerSt
 import { clearAttempts, insertAttempt } from "./db/repositories/attempts";
 import { clearSessionLogs } from "./db/repositories/sessionLogs";
 import { deleteAssignments } from "./db/repositories/assignments";
-import { createDemoUser } from "./auth/userStore";
+import { createDemoUser, removeDemoUsers } from "./auth/userStore";
 import type { PublicUser } from "./auth/userStore";
 import { removeSessionsForUsers } from "./auth/sessions";
 
@@ -52,6 +52,14 @@ export async function startDemoVisitor(now: Date, name?: string, saveLead?: (dem
   else for (const id of removed) deleteJsonDemoData(userDataDir(id));
   resetDemoData(userDataDir(user.id), now, user.id);
   return user;
+}
+
+// Ends one demo visitor: session, account and data are removed. Used when a demo request finds the account expired.
+export async function endDemoVisitor(userId: string): Promise<void> {
+  await removeSessionsForUsers([userId]);
+  await removeDemoUsers([userId]);
+  if (sqliteStore()) sweepUploads();
+  else deleteJsonDemoData(userDataDir(userId));
 }
 
 function deleteJsonDemoData(userDir: string): void {

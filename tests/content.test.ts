@@ -10,8 +10,8 @@ import type { ErrorTag } from "@/core/types";
 const blocks = (): Block[] => LEARN_MODULES.flatMap((m) => m.sections.flatMap((s) => s.blocks));
 
 describe("Learn content integrity", () => {
-  it("has nine modules and unique section ids", () => {
-    expect(LEARN_MODULES.length).toBe(9);
+  it("has ten modules and unique section ids", () => {
+    expect(LEARN_MODULES.length).toBe(10);
     const ids = LEARN_MODULES.flatMap((m) => m.sections.map((s) => `${m.id}/${s.id}`));
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids.length).toBeGreaterThanOrEqual(25);
@@ -19,7 +19,7 @@ describe("Learn content integrity", () => {
 
   it("every section has prose plus at least one interactive block", () => {
     for (const m of LEARN_MODULES) for (const s of m.sections) {
-      const interactive = s.blocks.some((b) => ["stepper", "try", "checkpoint", "mermaid"].includes(b.type));
+      const interactive = s.blocks.some((b) => ["stepper", "try", "checkpoint", "mermaid", "foundations-check"].includes(b.type));
       expect(interactive, `${m.id}/${s.id}`).toBe(true);
       expect(s.blocks.some((b) => b.type === "p" || b.type === "callout" || b.type === "list"), `${m.id}/${s.id}`).toBe(true);
     }
@@ -38,9 +38,9 @@ describe("Learn content integrity", () => {
     }
   });
 
-  it("the x4 spec correction is present in the Learn text", () => {
+  it("the x4 rightmost-column note is present in the Learn text", () => {
     const text = JSON.stringify(blocks());
-    expect(text).toContain("Spec correction");
+    expect(text).toContain("The rightmost column is (10 − d) plus 5 when d is odd");
   });
 
   it("every error tag has a guide entry, a remediation card and a skill mapping", () => {

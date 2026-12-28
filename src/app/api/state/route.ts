@@ -102,7 +102,8 @@ export async function PUT(request: Request) {
       }
     }
   }
-  for (const skill of incoming.unlocked.filter((s) => !before.has(s))) {
+  // Mastery gate (not for demo): the demo is never gated by the sequence; the admin's ticked skills (above) still apply.
+  for (const skill of auth.user.isDemo ? [] : incoming.unlocked.filter((s) => !before.has(s))) {
     const order = orderFor(path);
     const prev = order[order.indexOf(skill) - 1];
     if (!prev) continue;

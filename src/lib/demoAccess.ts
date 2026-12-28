@@ -91,3 +91,16 @@ export function validateDemoAccess(raw: unknown): DemoAccessConfig {
     items,
   };
 }
+
+// Demo practice cap: drill attempts one demo visitor may record per rolling window. Enforced on the server (POST /api/report, kind drill).
+export const DEMO_PRACTICE_LIMIT = 50;
+export const DEMO_PRACTICE_WINDOW_MS = 24 * 60 * 60 * 1000;
+export const DEMO_PRACTICE_LIMIT_TEXT = `Demo practice limit reached (${DEMO_PRACTICE_LIMIT} drills in 24 hours). Sign up to keep practising.`;
+
+// Client guards. Until the config has loaded, or if it failed to load, a demo visitor sees nothing (fail closed).
+export function demoSectionShown(access: DemoAccessConfig | null, section: DemoSection): boolean {
+  return access !== null && access.sections[section] === true;
+}
+export function demoItemsShown(access: DemoAccessConfig | null, section: DemoSection): string[] {
+  return access === null ? [] : access.items[section];
+}

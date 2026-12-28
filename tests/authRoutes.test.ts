@@ -8,6 +8,7 @@ import { POST as signout } from "@/app/api/auth/signout/route";
 import { GET as me, PATCH as patchMe } from "@/app/api/auth/me/route";
 import { GET as listAssignments, POST as assignments } from "@/app/api/assignments/route";
 import { GET as getKey } from "@/app/api/assignments/[id]/key/route";
+import { POST as adminAssign } from "@/app/api/admin/assignments/assign/route";
 import { approvePending } from "./support/accounts";
 
 // Route tests write to a throwaway directory, never to the real data/ folder.
@@ -163,12 +164,14 @@ describe("me, signout and profile", () => {
 
 describe("assignment answer key", () => {
   it("learner GET /api/assignments has no answer fields", async () => {
-    await join("root@example.com"); // first sign-up becomes admin
-    const { cookie } = await join("learner@example.com");
-    const created = await assignments(json("/api/assignments", "POST", { action: "generate", count: 3, seed: 7 }, cookie));
-    expect(created.status).toBe(200);
+    const admin = await join("root@example.com"); // first sign-up becomes admin
+    const learner = await join("learner@example.com");
+    const learnerId = (await learner.res.json()).user.id as string;
+    // Learners receive work; the admin assigns it.
+    const created = await adminAssign(json("/api/admin/assignments/assign", "POST", { learnerId }, admin.cookie));
+    expect(created.status).toBe(201);
     expect(JSON.stringify(await created.json())).not.toContain('"answer"');
-    const body = await (await listAssignments(get("/api/assignments", cookie))).json();
+    const body = await (await listAssignments(get("/api/assignments", learner.cookie))).json();
     expect(body.assignments).toHaveLength(1);
     for (const item of body.assignments[0].items) expect(item).not.toHaveProperty("answer");
     expect(JSON.stringify(body)).not.toContain('"expected"');

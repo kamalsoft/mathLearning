@@ -76,7 +76,7 @@ export interface TemplateHistoryEntry { templateId: string; assignedAt: string }
 export interface AssignmentStore { schemaVersion: 1; assignments: AssignmentRecord[]; templateHistory?: TemplateHistoryEntry[] }
 
 export class AssignmentError extends Error {
-  constructor(message: string, public readonly status: 400 | 404 | 413 | 422) {
+  constructor(message: string, public readonly status: 400 | 404 | 409 | 413 | 422) {
     super(message);
     this.name = "AssignmentError";
   }

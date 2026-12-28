@@ -55,7 +55,7 @@ export default function TeacherReview({ assignmentId, submission, onSaved }: {
       ) : (
         wrong.map((r) => (
           <div key={r.n} className="space-y-1 text-sm">
-            <p className="text-slate-300">Item {r.n}: expected <span className="font-mono">{r.expected}</span>{r.errorTag ? `, error: ${errorTagLabel(r.errorTag)}` : ""}</p>
+            <p className="text-slate-300">Item {r.n}{r.errorTag ? `, error: ${errorTagLabel(r.errorTag)}` : ""}</p>
             <label className="block space-y-1">
               Note for item {r.n} ({(notes[String(r.n)] ?? "").length}/{ITEM_NOTE_MAX})
               <textarea className="field min-h-20 w-full" maxLength={ITEM_NOTE_MAX} placeholder="Correction: the units column should be 6, not 5."

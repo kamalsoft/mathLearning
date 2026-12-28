@@ -9,7 +9,7 @@ const STEP_MS = 2200;      // time per step while playing
 const CATCH_UP_MS = 450;   // time per missed step during catch-up
 
 // Teacher-style walkthrough of one Stage 1 rule on the hour's example number.
-// Steps run right to left; the current column and its right neighbour are highlighted.
+// Steps run right to left; the current column and its right neighbor are highlighted.
 export default function Walkthrough({ skill, digits = 3, caption }: { skill: Stage1RuleId; digits?: number; caption?: string }) {
   const ex = useHourlyExample(skill, digits);
   const steps = useMemo(() => (ex ? walkthroughSteps(skill, ex.multiplicand) : []), [ex, skill]);
@@ -87,18 +87,21 @@ export default function Walkthrough({ skill, digits = 3, caption }: { skill: Sta
 
   return (
     <figure
-      className="space-y-3 rounded-xl border border-white/10 bg-[#131a26] p-4"
+      className="space-y-4 rounded-xl border border-amber-300/30 bg-amber-300/5 p-4"
       onKeyDown={onKey}
       aria-label={`Walkthrough of ×${STEP_RULE_K[skill]} on ${ex.multiplicand}`}
     >
-      {caption && <figcaption className="text-xs text-slate-400">{caption}</figcaption>}
+      <figcaption className="space-y-1">
+        <span className="block text-xs font-semibold uppercase tracking-wide text-amber-200">Worked example</span>
+        {caption && <span className="block text-sm text-slate-300">{caption}</span>}
+      </figcaption>
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
         <span>Hour {hour}: example {ex.multiplicand} × {STEP_RULE_K[skill]} = {ex.answer}</span>
         <span className="ml-auto">Read right to left ←</span>
       </div>
 
-      <div className="flex flex-wrap justify-center gap-2" aria-label={`Number ${ex.zeroPrefixed}`}>
+      <div role="group" className="flex flex-wrap justify-center gap-2" aria-label={`Number ${ex.zeroPrefixed}`}>
         {cells.map((ch, pos) => {
           const col = colAt(pos);
           const isCur = col === step.index;
@@ -106,21 +109,22 @@ export default function Walkthrough({ skill, digits = 3, caption }: { skill: Sta
           return (
             <div key={pos} className="flex flex-col items-center gap-1">
               <span
-                className={`flex h-12 w-12 items-center justify-center rounded-lg font-mono text-xl transition-all duration-300 motion-reduce:transition-none ${
-                  isCur ? "scale-110 bg-sky-500/30 text-sky-100 ring-2 ring-sky-300"
+                className={`flex h-12 w-12 items-center justify-center rounded-lg font-mono text-xl transition-colors duration-300 motion-reduce:transition-none ${
+                  isCur ? "bg-sky-500/30 text-sky-100 ring-2 ring-sky-300"
                     : isNbr ? "bg-amber-500/20 text-amber-100 ring-1 ring-amber-300/60"
                     : "bg-white/5 text-slate-300"
                 }`}
               >{ch}</span>
-              <span className="text-[11px] text-slate-400">
-                {isCur ? "current" : isNbr ? "right neighbour" : ch === "0" && pos === 0 ? "leading 0" : ""}
+              <span className="text-xs text-slate-400">
+                {isCur ? "current" : isNbr ? "right neighbor" : ch === "0" && pos === 0 ? "leading 0" : ""}
               </span>
             </div>
           );
         })}
       </div>
 
-      <div className="min-h-28 rounded-lg bg-[#0b0f17] p-4" aria-live="polite">
+      {/* Live region is quiet while auto-play runs, so the screen reader does not read every step. */}
+      <div className="min-h-28 border-t border-white/10 pt-4" aria-live={playing ? "off" : "polite"}>
         {catching && (
           <p className="mb-2 text-xs font-semibold text-amber-200 transition-opacity duration-300 motion-reduce:transition-none">
             Catch-up: showing the steps you skipped
@@ -133,7 +137,7 @@ export default function Walkthrough({ skill, digits = 3, caption }: { skill: Sta
         </ul>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2" aria-label="Answer so far">
+      <div role="group" className="flex flex-wrap items-center gap-2" aria-label="Answer so far">
         <span className="text-xs text-slate-400">Answer so far (written right to left):</span>
         <span className="font-mono text-base text-emerald-200">{answerDigits.slice().reverse().join("")}</span>
         {step.carry > 0 && <span className="rounded-md bg-amber-500/20 px-2 py-1 text-xs text-amber-100">carry {step.carry} → left</span>}

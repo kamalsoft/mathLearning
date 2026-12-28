@@ -35,26 +35,33 @@ export function stageComplete(state: LearnerState, stage: 1 | 2 | 3 | 4 | 5, rul
   return canAdvance(state, stage, rules, path).allowed;
 }
 
-export function sectionComplete(state: LearnerState, k: number, rules: RulesConfig = DEFAULT_RULES, path?: PathConfig): boolean {
+// Done = the section's own target is met (ignores whether the section is open).
+function sectionDone(state: LearnerState, k: number, rules: RulesConfig, path?: PathConfig): boolean {
   if (k === 0) return state.sections?.foundationsCheck?.passed === true;
-  if (k === ERRORS_SECTION) return Object.values(state.openErrorTags).every((n) => !n);
+  // Errors is complete only after Stage 5 and with no open error tags (an empty tag map is vacuously "every tag closed").
+  if (k === ERRORS_SECTION) return stageComplete(state, 5, rules, path) && Object.values(state.openErrorTags).every((n) => !n);
   return stageComplete(state, k as 1 | 2 | 3 | 4 | 5, rules, path);
+}
+
+// Complete = open AND done. Because open needs the prior section complete, a section is Complete only when every earlier one is.
+export function sectionComplete(state: LearnerState, k: number, rules: RulesConfig = DEFAULT_RULES, path?: PathConfig, demo = false): boolean {
+  return sectionOpen(state, k, rules, path, demo) && sectionDone(state, k, rules, path);
 }
 
 // Open = Foundations, or an admin override, or the prior section complete. Demo accounts are never gated.
 export function sectionOpen(state: LearnerState, k: number, rules: RulesConfig = DEFAULT_RULES, path?: PathConfig, demo = false): boolean {
   if (demo || k <= 0) return true;
-  if (state.sections?.overrides?.some((o) => o.section === k)) return true;
-  return sectionComplete(state, k - 1, rules, path);
+  const overrides = state.sections?.overrides;
+  if (Array.isArray(overrides) && overrides.some((o) => o.section === k)) return true;
+  return sectionComplete(state, k - 1, rules, path, demo);
 }
 
 export function sectionStatuses(state: LearnerState, rules: RulesConfig = DEFAULT_RULES, path?: PathConfig, demo = false): SectionStatus[] {
   let currentSeen = false;
   return SECTION_TITLES.map((title, k) => {
-    const done = sectionComplete(state, k, rules, path);
     const open = sectionOpen(state, k, rules, path, demo);
     let status: SectionStatusKind;
-    if (done) status = "complete";
+    if (open && sectionDone(state, k, rules, path)) status = "complete";
     else if (open && !currentSeen) { status = "current"; currentSeen = true; }
     else if (open) status = "open";
     else status = "locked";
@@ -69,10 +76,10 @@ export function closedSectionFor(state: LearnerState, skill: SkillId, rules: Rul
   return sectionOpen(state, k, rules, path) ? null : k;
 }
 
-// One-line Learn summary: "Section 2 of 7 · Stage 1 Foundations · Next: Stage 2 Verification opens when this section is complete".
+// One-line Learn summary: "Section 2 of 7 · Stage 1 Foundations · Next stage opens when this section is complete". Future stages are not named.
 export function sectionSummary(statuses: SectionStatus[]): string {
   const cur = statuses.find((s) => s.status === "current");
   if (!cur) return "All sections complete";
   const head = `Section ${cur.index + 1} of ${SECTION_COUNT} · ${cur.title}`;
-  return cur.index < ERRORS_SECTION ? `${head} · Next: ${openName(cur.index + 1)} opens when this section is complete` : `${head} · Final section`;
+  return cur.index < ERRORS_SECTION ? `${head} · Next stage opens when this section is complete` : `${head} · Final section`;
 }

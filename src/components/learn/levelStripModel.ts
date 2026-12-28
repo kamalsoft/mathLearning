@@ -27,3 +27,8 @@ export function learnLine(level: number, items: readonly StripStage[]): string {
 export function opensAfter(stage: number): string {
   return stage <= 1 ? "Starting stage, open from the first lesson." : `Opens after Stage ${stage - 1} reaches its accuracy target.`;
 }
+
+// Learn header: "4 of 6 modules complete". Counts modules, the same units as the module list.
+export function sectionsDoneText(done: number, total: number): string {
+  return `${done} of ${total} modules complete`;
+}

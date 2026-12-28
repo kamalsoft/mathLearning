@@ -66,6 +66,7 @@
    variables they read are pointed at shades that pass WCAG AA on white and on #f7f8fb,
    and translucent white surfaces and borders become translucent ink. */
 [data-theme="light"] {
+  --color-slate-50: #020617;
   --color-slate-100: #0f172a;
   --color-slate-200: #1e293b;
   --color-slate-300: #334155;
@@ -87,7 +88,10 @@
 }
 [data-theme="light"] .ring-white\/5,
 [data-theme="light"] .ring-white\/10,
+[data-theme="light"] .ring-white\/15,
 [data-theme="light"] .ring-white\/20 { --tw-ring-color: var(--border-strong); }
+[data-theme="light"] .hover\:ring-white\/30:hover { --tw-ring-color: var(--border-hover); }
+[data-theme="light"] .hover\:bg-white\/5:hover { background-color: var(--ink-soft); }
 [data-theme="light"] .border-white\/5,
 [data-theme="light"] .border-white\/10,
 [data-theme="light"] .border-white\/15,

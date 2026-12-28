@@ -10,7 +10,7 @@ import { promptText } from "./prompt";
 import { orderFor, stageFor, type SkillId } from "./skills";
 import type { PathConfig } from "./path";
 import { TAG_SKILLS } from "./errorSkills";
-import { DEFAULT_SCHEDULE, periodKey } from "./assignmentSchedule";
+import { DEFAULT_SCHEDULE, periodKey, type Schedule } from "./assignmentSchedule";
 import type { Selection } from "./assignmentSelect";
 import { AssignmentError, type Assignment, type AssignmentItem, type ItemResult, type SubmittedAnswer } from "./assignmentTypes";
 
@@ -80,12 +80,13 @@ export interface TemplateAssignmentInput {
   count?: number;
   seed: number;
   now: Date;
+  schedule?: Schedule;
 }
 
 // Builds a learner assignment from a bank template (BUG-009). Items keep the bank's easy → complex order.
 // shortcut: the bank has 10 items per template, so count is capped at 10; upgrade by joining several templates.
-// shortcut: uses DEFAULT_SCHEDULE (weekly Thursday) until an admin schedule is stored (BUG-011).
-export function assignmentFromTemplate({ selection, count = ASSIGNMENT_DEFAULT_COUNT, seed, now }: TemplateAssignmentInput): Assignment {
+// shortcut: the admin's chosen schedule is used only for this assignment's periodKey; no schedule is stored yet (BUG-011).
+export function assignmentFromTemplate({ selection, count = ASSIGNMENT_DEFAULT_COUNT, seed, now, schedule = DEFAULT_SCHEDULE }: TemplateAssignmentInput): Assignment {
   const { template, items: bankItems } = selection;
   const items: AssignmentItem[] = bankItems.slice(0, count).map((i) => ({ n: i.n, skill: i.skill, spec: i.spec, prompt: i.prompt, answer: i.answer }));
   return {
@@ -98,7 +99,7 @@ export function assignmentFromTemplate({ selection, count = ASSIGNMENT_DEFAULT_C
     items,
     templateId: template.id,
     tier: template.tier,
-    periodKey: periodKey(now, DEFAULT_SCHEDULE),
+    periodKey: periodKey(now, schedule),
   };
 }
 

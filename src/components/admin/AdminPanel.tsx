@@ -8,6 +8,7 @@ import PathView from "./PathView";
 import MessagesView from "./MessagesView";
 import DemoAccessView from "./DemoAccessView";
 import AutomationsView from "./AutomationsView";
+import AssignmentsView from "./AssignmentsView";
 import AdminShell, { type AdminNavGroup } from "./ui/AdminShell";
 
 const NAV_GROUPS: AdminNavGroup[] = [
@@ -15,6 +16,9 @@ const NAV_GROUPS: AdminNavGroup[] = [
     { id: "approvals", label: "Approvals" },
     { id: "learners", label: "Learners" },
     { id: "messages", label: "Messages" },
+  ] },
+  { label: "Learning", items: [
+    { id: "assignments", label: "Assignments" },
   ] },
   { label: "Settings", items: [
     { id: "path", label: "Learning path" },
@@ -32,7 +36,7 @@ export default function AdminPanel() {
     <section aria-labelledby="admin-title" className="space-y-6">
       <div className="space-y-1">
         <h2 id="admin-title" className="text-xl font-semibold text-slate-100">Admin console</h2>
-        <p className="text-sm text-slate-400">Approve sign-ups, review learners, set level rules and the learning path, and send messages.</p>
+        <p className="text-sm text-slate-400">Approve sign-ups, review learners, set level rules and the learning path, assign work, and send messages.</p>
       </div>
       <AdminShell groups={NAV_GROUPS} active={view} onSelect={(id) => setView(id as ViewId)}>
         <div id="admin-view">
@@ -43,6 +47,7 @@ export default function AdminPanel() {
           {view === "messages" && <MessagesView />}
           {view === "demo" && <DemoAccessView />}
           {view === "automations" && <AutomationsView />}
+          {view === "assignments" && <AssignmentsView />}
         </div>
       </AdminShell>
     </section>

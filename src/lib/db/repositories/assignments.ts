@@ -148,3 +148,8 @@ export function setStartedAt(db: Db, userId: string, assignmentId: string, iso: 
 export function deleteAssignments(db: Db, userId: string): void {
   db.prepare("DELETE FROM assignments WHERE user_id = ?").run(userId);
 }
+
+// Removes one assignment of a user. Callers pass only open assignments (no submissions), so no upload is orphaned.
+export function deleteAssignment(db: Db, userId: string, assignmentId: string): void {
+  db.prepare("DELETE FROM assignments WHERE id = ? AND user_id = ?").run(assignmentId, userId);
+}
