@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { PublicUser } from "@/lib/auth/userStore";
 import { clearMirror } from "@/lib/localStorageAdapter";
+import { applyUserTheme } from "@/lib/theme";
 
 export type AuthStatus = "loading" | "anonymous" | "signedIn";
 
@@ -47,6 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // The account's theme (demo always light) applies on every page, not only when Settings is open.
+  useEffect(() => (user ? applyUserTheme(user) : undefined), [user]);
 
   const value = useMemo<AuthCtx>(() => ({ user, status, refresh, signOut }), [user, status, refresh, signOut]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

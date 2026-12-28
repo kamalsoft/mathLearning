@@ -15,6 +15,7 @@ import AssignmentTracking from "./AssignmentTracking";
 import BannerStack from "../progress/BannerStack";
 import BadgesPanel from "../progress/BadgesPanel";
 import ProgressChart from "./ProgressChart";
+import { StageMap } from "./StageMap";
 import { weeklySeries } from "@/lib/progressSeries";
 
 // shown: demo visitors only; the parts the admin ticked. Undefined = every part.
@@ -49,6 +50,8 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
   return (
     <div className="space-y-8">
       <BannerStack />
+      {/* Gated by the "index" demo item: the stage map is an overview, shown with the composite index. */}
+      {has("index") && <StageMap level={Math.max(1, ...state.unlocked.map((s) => SKILL_STAGE[s]))} skills={state.skills} />}
       {has("index") && <BadgesPanel />}
       {has("index") && <section className="grid gap-4 lg:grid-cols-[220px_1fr]">
         <div className="rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">

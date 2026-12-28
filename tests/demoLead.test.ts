@@ -1,4 +1,4 @@
-// Demo lead capture on POST /api/auth/demo: validation, saved lead linked to the demo account, no-body compatibility.
+// Demo lead capture on POST /api/auth/demo: the details are required; a saved lead is linked to the demo account.
 // SQLite and data directories are temp only; the real data/ folder is never touched.
 import fs from "node:fs";
 import path from "node:path";
@@ -39,12 +39,11 @@ afterAll(() => {
 });
 
 describe("POST /api/auth/demo with a lead", () => {
-  it("still starts a demo with no body and saves no lead", async () => {
+  it("refuses a request with no body and creates no account", async () => {
     const before = listLeads(getDb(), { limit: 100, offset: 0 }).length;
     const res = await post();
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.user.isDemo).toBe(true);
+    expect(res.status).toBe(422);
+    expect((await res.json()).fields).toHaveProperty("body");
     expect(listLeads(getDb(), { limit: 100, offset: 0 }).length).toBe(before);
   });
 

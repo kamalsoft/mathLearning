@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { DemoAccessConfig, DemoSection } from "@/lib/demoAccess";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import { LandingPage, LevelsPage } from "@/components/auth/LandingPage";
+import DemoDetailsPage from "@/components/auth/DemoDetailsPage";
 import SignInForm from "@/components/auth/SignInForm";
 import SignUpForm from "@/components/auth/SignUpForm";
 import { StudioProvider, useStudio, type Status } from "@/components/StudioProvider";
@@ -50,7 +51,7 @@ const SYNC_TONE: Record<Status, string> = {
 // Learn module that opens for each stage (see src/content/learn.ts).
 const STAGE_MODULE: Record<number, string> = { 1: "foundations", 2: "stage2", 3: "stage3", 4: "stage4", 5: "stage5" };
 
-type PublicView = "landing" | "levels" | "signup" | "signin";
+type PublicView = "landing" | "levels" | "signup" | "signin" | "demo";
 
 export default function Page() {
   return (
@@ -83,6 +84,7 @@ function Gate() {
   const done = () => { setView("landing"); void refresh(); };
 
   if (view === "levels") return <LevelsPage onSignUp={toSignUp} onBack={back} />;
+  if (view === "demo") return <DemoDetailsPage onBack={back} onStarted={done} />;
   if (view === "signup" || view === "signin") {
     return (
       <main className="mx-auto max-w-5xl space-y-6 p-6">
@@ -96,7 +98,7 @@ function Gate() {
       </main>
     );
   }
-  return <LandingPage onSignUp={toSignUp} onSignIn={toSignIn} onLevels={() => setView("levels")} onDemo={done} />;
+  return <LandingPage onSignUp={toSignUp} onSignIn={toSignIn} onLevels={() => setView("levels")} onDemo={() => setView("demo")} />;
 }
 
 // Lock icon for demo sections the admin has switched off. Decorative: the label carries the meaning.
@@ -203,7 +205,7 @@ function Shell() {
       <div id="portion-panel" role="tabpanel" aria-labelledby={`portion-tab-${portion}`} className="space-y-6">
       {lockedHere && <LockedSection label={tabs.find((t) => t.id === portion)?.label ?? ""} />}
       {!lockedHere && portion === "learn" && (state && level !== null
-        ? <CurrentLevelCard level={level} skills={state.skills} />
+        ? <CurrentLevelCard level={level} />
         : null)}
       {!lockedHere && portion === "learn" && (state
         ? <LearnHub key={level} startModuleId={isDemo ? "foundations" : STAGE_MODULE[level ?? 1]} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />

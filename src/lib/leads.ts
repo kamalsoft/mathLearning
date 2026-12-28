@@ -69,6 +69,18 @@ export function validateLead(raw: unknown): LeadInput {
   return { name: name!, email, phone, willingness: willingness!, marketingConsent: o.marketingConsent as boolean };
 }
 
+// Partial update for the demo wizard: only the fields sent are checked and returned. Missing fields are filled with
+// valid placeholders so validateLead gives the same messages; placeholders are never returned.
+const PATCH_FILLER = { name: "x", email: "a@b.co", phone: null, willingness: "exploring", marketingConsent: false };
+export type LeadPatch = Partial<LeadInput>;
+
+export function validateLeadPatch(raw: unknown): LeadPatch {
+  const o = asObject(raw);
+  const full = validateLead({ ...PATCH_FILLER, ...o });
+  const keys = (Object.keys(PATCH_FILLER) as (keyof LeadInput)[]).filter((k) => k in o);
+  return Object.fromEntries(keys.map((k) => [k, full[k]])) as LeadPatch;
+}
+
 export function validateRule(raw: unknown): RuleInput {
   const o = asObject(raw);
   const errors: Record<string, string> = {};

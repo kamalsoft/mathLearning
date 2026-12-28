@@ -43,9 +43,9 @@ export function resetDemoData(userDir: string, now: Date, userId: string): void 
   writeJsonAtomic(files.assignments, { schemaVersion: 1, assignments: [] });
 }
 
-// Creates this visitor's account and seeds its data. Returns the new account (the caller sets the session cookie).
-export async function startDemoVisitor(now: Date): Promise<PublicUser> {
-  const { user, removed } = await createDemoUser(now);
+// Creates this visitor's account (named by the visitor when given) and seeds its data. Returns the new account (the caller sets the session cookie).
+export async function startDemoVisitor(now: Date, name?: string, saveLead?: (demoUserId: string) => void): Promise<PublicUser> {
+  const { user, removed } = await createDemoUser(now, name, saveLead);
   await removeSessionsForUsers(removed);
   // SQLite rows cascade with their user row; JSON folders and upload files are removed here.
   if (sqliteStore()) sweepUploads();

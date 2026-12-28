@@ -61,3 +61,38 @@ export function findLeadByEmail(db: Db, email: string): LeadRecord | null {
   const row = db.prepare(`SELECT ${COLS} FROM leads WHERE email = ? ORDER BY created_at DESC LIMIT 1`).get(email) as Row | undefined;
   return row ? toRecord(row) : null;
 }
+
+export function findLeadByDemoUser(db: Db, demoUserId: string): LeadRecord | null {
+  const row = db.prepare(`SELECT ${COLS} FROM leads WHERE demo_user_id = ? ORDER BY created_at ASC LIMIT 1`).get(demoUserId) as Row | undefined;
+  return row ? toRecord(row) : null;
+}
+
+// Column names come from this fixed map, never from input; values are bound parameters.
+const PATCH_COLUMN = { name: "name", email: "email", phone: "phone", willingness: "willingness", marketingConsent: "marketing_consent" } as const;
+export type LeadPatchFields = Partial<{ name: string; email: string; phone: string | null; willingness: Willingness; marketingConsent: boolean }>;
+
+// One row per demo user: updates the row that exists, otherwise inserts it. Runs in one transaction, so two saves cannot both insert.
+// A new row needs name and email; the caller checks that first.
+export function upsertLeadForDemoUser(db: Db, demoUserId: string, patch: LeadPatchFields, newId: string, now: string): void {
+  const keys = (Object.keys(PATCH_COLUMN) as (keyof typeof PATCH_COLUMN)[]).filter((k) => k in patch);
+  const value = (k: keyof typeof PATCH_COLUMN): string | number | null => {
+    const v = patch[k];
+    if (k === "marketingConsent") return v ? 1 : 0;
+    return (v ?? null) as string | null;
+  };
+  const params = Object.fromEntries(keys.map((k) => [`p_${k}`, value(k)])) as Record<string, string | number | null>;
+  db.transaction(() => {
+    const existing = db.prepare("SELECT id FROM leads WHERE demo_user_id = @demoUserId ORDER BY created_at ASC LIMIT 1").get({ demoUserId }) as { id: string } | undefined;
+    if (existing) {
+      if (keys.length === 0) return;
+      const set = keys.map((k) => `${PATCH_COLUMN[k]} = @p_${k}`).join(", ");
+      db.prepare(`UPDATE leads SET ${set} WHERE id = @id`).run({ ...params, id: existing.id });
+      return;
+    }
+    if (patch.name === undefined || patch.email === undefined) throw new Error("name and email are needed before the lead can be saved");
+    insertLead(db, {
+      id: newId, name: patch.name, email: patch.email, phone: patch.phone ?? null, willingness: patch.willingness ?? "exploring",
+      marketingConsent: patch.marketingConsent ?? false, source: "demo", demoUserId, createdAt: now,
+    });
+  })();
+}

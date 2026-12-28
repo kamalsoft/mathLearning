@@ -386,13 +386,14 @@ function demoRemovals(demos: { id: string; createdAt: string }[], now: Date): st
 }
 
 // One new demo account per visitor. In the same queue step, demo accounts are pruned (see demoRemovals). Returns the removed ids so the caller can clear their sessions and data.
-export function createDemoUser(now: Date): Promise<{ user: PublicUser; removed: string[] }> {
+// saveLead runs inside the same SQLite transaction as the user insert, so the name and the lead row land together or not at all.
+export function createDemoUser(now: Date, name = "Demo learner", saveLead?: (demoUserId: string) => void): Promise<{ user: PublicUser; removed: string[] }> {
   return serialize(async () => {
     const profile: Profile = { ageBand: "25-44", studyLevel: "self-taught", goal: "Try the demo", dailyMinutes: 15, timezone: "UTC", reminders: false };
     const user: User = {
       id: randomUUID(),
       email: `demo-${randomBytes(8).toString("hex")}@${DEMO_EMAIL_DOMAIN}`,
-      name: "Demo learner",
+      name,
       // Random and never shown; password sign-in to a demo email is refused before any hash check.
       passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
       role: "learner",
@@ -410,6 +411,7 @@ export function createDemoUser(now: Date): Promise<{ user: PublicUser; removed: 
         const removed = demoRemovals(repo.listDemoUsers(db), now);
         repo.deleteDemoUsers(db, removed);
         repo.insertUser(db, user);
+        saveLead?.(user.id);
         return { user: toPublic(user), removed };
       });
     }
