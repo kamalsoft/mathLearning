@@ -13,7 +13,7 @@ export default function MermaidDiagram({ chart, caption }: { chart: string; capt
     (async () => {
       try {
         const mermaid = (await import("mermaid")).default;
-        mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "strict" });
+        mermaid.initialize({ startOnLoad: false, theme: document.documentElement.dataset.theme === "light" ? "default" : "dark", securityLevel: "strict" });
         const { svg: out } = await mermaid.render(id, chart);
         if (!cancelled) setSvg(out);
       } catch (err) {

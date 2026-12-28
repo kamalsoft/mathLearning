@@ -91,6 +91,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           setMessage("Sign in to save progress");
           return;
         }
+        if (res.status === 403) {
+          // A demo visitor whose practice section is switched off: use the browser copy, read-only in effect.
+          const mirror = loadMirror() ?? initialState(new Date());
+          latest.current = mirror;
+          setState(mirror);
+          setStatus("offline");
+          setMessage("Practice is available after you sign up to the app");
+          return;
+        }
         if (res.status === 404) {
           commit(loadMirror() ?? initialState(new Date()));
           return;

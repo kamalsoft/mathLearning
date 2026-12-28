@@ -20,7 +20,7 @@ import type { Assignment, AssignmentRecord, Submission } from "../assignmentType
 import type { Message as JsonMessage } from "../messageStore";
 import type { Db } from "./connection";
 import { ERROR_TAGS } from "./refData";
-import { insertUser, findUserById, updateAccess } from "./repositories/users";
+import { insertIdentityStrict, insertUser, findUserById, findUserByIdentity, updateAccess } from "./repositories/users";
 import { ensureGroup } from "./repositories/groups";
 import { insertSession } from "./repositories/sessions";
 import { saveRules, savePath } from "./repositories/rulesPath";
@@ -55,7 +55,11 @@ export class ImportError extends Error {
   }
 }
 
-export interface ImportOptions { sourceDir: string; now?: Date }
+// legacyOwnerId: first sign-up mode. Reads only the four top-level per-learner files and gives them to that account.
+// No users.json is needed, and the global tables (users, sessions, groups, messages) are not reconciled.
+export interface ImportOptions { sourceDir: string; now?: Date; legacyOwnerId?: string }
+
+const GLOBAL_TABLES = ["users", "user_identities", "groups", "sessions", "messages", "message_reads"] as const;
 
 interface Source { rel: string; owner: string | null; name: string; sha: string; data: unknown }
 
@@ -74,7 +78,7 @@ export function snapshotJson(sourceDir: string, backupRoot: string, now: Date = 
   return dest;
 }
 
-function readSources(dir: string, report: ImportReport): Source[] {
+function readSources(dir: string, report: ImportReport, legacyOnly: boolean): Source[] {
   const out: Source[] = [];
   const read = (abs: string, rel: string, owner: string | null, name: string) => {
     if (!fs.existsSync(abs)) return;
@@ -85,7 +89,9 @@ function readSources(dir: string, report: ImportReport): Source[] {
       report.rejects.push({ file: rel, id: "*", reason: "not valid JSON" });
     }
   };
-  for (const n of [...TOP_FILES, ...OWNER_FILES]) read(path.join(dir, n), n, null, n); // OWNER_FILES at top level are pre-accounts copies
+  // OWNER_FILES at top level are pre-accounts copies
+  for (const n of legacyOnly ? OWNER_FILES : [...TOP_FILES, ...OWNER_FILES]) read(path.join(dir, n), n, null, n);
+  if (legacyOnly) return out;
   const usersDir = path.join(dir, "users");
   if (fs.existsSync(usersDir)) {
     for (const d of fs.readdirSync(usersDir, { withFileTypes: true })) {
@@ -182,13 +188,24 @@ function parseMessages(src: Source, userIds: Set<string>, report: ImportReport):
 }
 
 // Phase 2 writers. Each runs inside the caller's transaction and returns the number of rows it added or found.
+// Strict insert: a CHECK violation or an identity owned by another user throws and becomes a reject.
+// An identity already linked to this same user is skipped, so a re-import writes it once.
+function writeIdentities(db: Db, u: User, report: ImportReport): void {
+  for (const i of u.identities ?? []) {
+    try {
+      if (findUserByIdentity(db, i.provider, i.providerUserId)?.id === u.id) continue;
+      insertIdentityStrict(db, i.provider, i.providerUserId, u.id);
+    } catch (err) { report.rejects.push({ file: "users.json", id: u.id, reason: (err as Error).message }); }
+  }
+}
+
 function writeUsers(db: Db, users: User[], report: ImportReport): void {
   for (const u of users) {
-    if (findUserById(db, u.id)) {
-      updateAccess(db, u);
-      continue;
-    }
-    try { insertUser(db, u); } catch (err) { report.rejects.push({ file: "users.json", id: u.id, reason: (err as Error).message }); }
+    try {
+      if (findUserById(db, u.id)) updateAccess(db, u);
+      else insertUser(db, u);
+      writeIdentities(db, u, report);
+    } catch (err) { report.rejects.push({ file: "users.json", id: u.id, reason: (err as Error).message }); }
   }
 }
 
@@ -196,14 +213,15 @@ export function importJson(db: Db, opts: ImportOptions): ImportReport {
   const now = opts.now ?? new Date();
   const nowIso = now.toISOString();
   const report: ImportReport = { imported: [], skipped: [], rejects: [], mismatches: [], counts: {} };
-  const sources = readSources(opts.sourceDir, report);
+  const legacy = opts.legacyOwnerId !== undefined;
+  const sources = readSources(opts.sourceDir, report, legacy);
   const find = (rel: string) => sources.find((s) => s.rel === rel);
 
   // Phase 1: parse and validate every source, without touching the database.
   const usersSrc = find("users.json");
   const users = usersSrc ? parseUsers(usersSrc, report) : [];
   const userIds = new Set(users.map((u) => u.id));
-  const admin = users.find((u) => u.role === "admin");
+  const admin = legacy ? { id: opts.legacyOwnerId as string } : users.find((u) => u.role === "admin");
 
   // Legacy top-level files belong to the first admin, and only when the admin folder has no copy of that file.
   const owned: { src: Source; owner: string }[] = [];
@@ -278,6 +296,7 @@ export function importJson(db: Db, opts: ImportOptions): ImportReport {
   for (const m of messages) if (m.group) groups.add(m.group);
   const expected: Record<string, number> = {
     users: users.length,
+    user_identities: users.reduce((n, u) => n + (u.identities?.length ?? 0), 0),
     groups: groups.size,
     sessions: sessionRows.length,
     learner_state: states.length,
@@ -288,6 +307,7 @@ export function importJson(db: Db, opts: ImportOptions): ImportReport {
     messages: Math.min(messages.length, 200),
     message_reads: messages.reduce((n, m) => n + m.readBy.length, 0),
   };
+  if (legacy) for (const t of GLOBAL_TABLES) delete expected[t];
   const expectedUploads = new Set<string>();
   for (const a of assignments) for (const r of a.rows) for (const s of r.submissions) if (s.upload) expectedUploads.add(s.upload.file);
   const expectedSums: Record<string, number> = {};

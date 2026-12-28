@@ -4,7 +4,7 @@ import { authErrorResponse } from "@/lib/auth/guard";
 import { clearFailures, isRateLimited, recordFailure } from "@/lib/auth/rateLimit";
 import { createSession, setSessionCookie } from "@/lib/auth/sessions";
 import { dummyHash, verifyPassword } from "@/lib/auth/password";
-import { DEMO_EMAIL, effectiveStatus, findUserByEmail, recordSignIn } from "@/lib/auth/userStore";
+import { effectiveStatus, isDemoEmail, findUserByEmail, recordSignIn } from "@/lib/auth/userStore";
 import { readJsonBody } from "@/lib/validateState";
 
 export const runtime = "nodejs";
@@ -22,8 +22,10 @@ export async function POST(request: Request) {
   try {
     if (isRateLimited(email)) return NextResponse.json({ error: "Too many attempts. Try again later." }, { status: 429 });
 
-    if (email === DEMO_EMAIL) return NextResponse.json({ error: "Use Try the demo" }, { status: 403 });
+    if (isDemoEmail(email)) return NextResponse.json({ error: "Use Try the demo" }, { status: 403 });
     const user = findUserByEmail(email);
+    // Social-only accounts have no password to check: they sign in with the provider only.
+    if (user?.socialOnly) return NextResponse.json({ error: "Sign in with Google or GitHub" }, { status: 403 });
     // Always run one scrypt verify, so an unknown email takes about as long as a known one.
     const ok = await verifyPassword(body.password, user?.passwordHash ?? (await dummyHash()));
     if (!user || !ok) {

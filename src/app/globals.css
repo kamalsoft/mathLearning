@@ -1,39 +1,138 @@
 @import "tailwindcss";
 
+/* Theme tokens. :root is the dark palette (default). [data-theme="light"] overrides it.
+   layout.tsx sets data-theme on <html> before first paint; the landing and levels views set it on
+   their own wrapper so they stay light whatever the user chose. Keep the light block after :root. */
 :root {
   color-scheme: dark;
   --bg: #0b0f17;
   --panel: #131a26;
+  --panel-2: #0f1624;
+  --field: #0b0f17;
+  --text: #e6ebf5;
+  --text-strong: #f1f5f9;
+  --text-2: #cbd5e1;
+  --muted: #94a3b8;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --border-hover: rgba(255, 255, 255, 0.25);
+  --focus: #38bdf8;
+  --accent: #7dd3fc;
+  --accent-text: #e0f2fe;
+  --accent-bg: rgba(14, 165, 233, 0.2);
+  --accent-border: rgba(56, 189, 248, 0.4);
+  --grad-1: #7dd3fc;
+  --grad-2: #a5b4fc;
+  --grad-3: #fcd34d;
+  --zero: #fcd34d;
+  --ok-text: #bbf7d0;
+  --warn-text: #fde68a;
+  --chip-bg: rgba(15, 23, 42, 0.6);
+  --chip-text: #cbd5e1;
+  --ink-soft: rgba(15, 23, 42, 0.1);
 }
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f7f8fb;
+  --panel: #ffffff;
+  --panel-2: #f1f5f9;
+  --field: #ffffff;
+  --text: #0f172a;
+  --text-strong: #0f172a;
+  --text-2: #334155;
+  --muted: #475569;
+  --border: rgba(15, 23, 42, 0.12);
+  --border-strong: rgba(15, 23, 42, 0.25);
+  --border-hover: rgba(15, 23, 42, 0.35);
+  --focus: #0369a1;
+  --accent: #0369a1;
+  --accent-text: #075985;
+  --accent-bg: rgba(2, 132, 199, 0.12);
+  --accent-border: rgba(2, 132, 199, 0.45);
+  --grad-1: #0369a1;
+  --grad-2: #4338ca;
+  --grad-3: #b45309;
+  --zero: #92400e;
+  --ok-text: #065f46;
+  --warn-text: #78350f;
+  --chip-bg: rgba(241, 245, 249, 0.9);
+  --chip-text: #334155;
+  --ink-soft: rgba(15, 23, 42, 0.06);
+}
+
+/* ---- Tailwind colour remap (light only) -------------------------------------------------
+   Existing components keep their dark-palette classes. In light, the Tailwind palette
+   variables they read are pointed at shades that pass WCAG AA on white and on #f7f8fb,
+   and translucent white surfaces and borders become translucent ink. */
+[data-theme="light"] {
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-sky-100: #0c4a6e;
+  --color-sky-200: #075985;
+  --color-sky-300: #0369a1;
+  --color-amber-100: #78350f;
+  --color-amber-200: #92400e;
+  --color-amber-300: #92400e;
+  --color-emerald-100: #064e3b;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-red-100: #7f1d1d;
+  --color-red-200: #991b1b;
+  --color-red-300: #b91c1c;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+}
+[data-theme="light"] .ring-white\/5,
+[data-theme="light"] .ring-white\/10,
+[data-theme="light"] .ring-white\/20 { --tw-ring-color: var(--border-strong); }
+[data-theme="light"] .border-white\/5,
+[data-theme="light"] .border-white\/10,
+[data-theme="light"] .border-white\/15,
+[data-theme="light"] .divide-white\/10 > :not(:last-child) { border-color: var(--border); }
+[data-theme="light"] .bg-white\/5 { background-color: var(--ink-soft); }
+[data-theme="light"] .bg-white\/10 { background-color: var(--border); }
+[data-theme="light"] .bg-\[\#131a26\],
+[data-theme="light"] .bg-\[\#0f1624\] { background-color: var(--panel); }
+[data-theme="light"] .bg-\[\#0b0f17\] { background-color: var(--panel-2); }
 
 body {
   background: var(--bg);
-  color: #e6ebf5;
+  color: var(--text);
+}
+
+/* Wrapper for the always-light public views. */
+.theme-surface {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .btn {
   border-radius: 0.5rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: #131a26;
-  color: #cbd5e1;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: var(--text-2);
   padding: 0.4rem 0.8rem;
   min-height: 2.5rem; /* 40px touch target */
   font-size: 0.875rem;
   cursor: pointer;
 }
-.btn:hover:not(:disabled) { border-color: rgba(255, 255, 255, 0.25); }
-.btn:focus-visible, .field:focus-visible, select.field:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; border-style: dashed; border-color: rgba(255, 255, 255, 0.3); }
+.btn:hover:not(:disabled) { border-color: var(--border-hover); }
+.btn:focus-visible, .field:focus-visible, select.field:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; border-style: dashed; border-color: var(--border-hover); }
 .btn-primary {
-  background: rgba(14, 165, 233, 0.2);
-  color: #e0f2fe;
-  border-color: rgba(56, 189, 248, 0.4);
+  background: var(--accent-bg);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
 }
 .field {
   border-radius: 0.5rem;
-  background: #0b0f17;
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #e6ebf5;
+  background: var(--field);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
   padding: 0.45rem 0.7rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -63,13 +162,13 @@ select.field { font-family: inherit; }
   line-height: 1.02;
 }
 .landing-gradient-text {
-  background-image: linear-gradient(90deg, #7dd3fc 0%, #a5b4fc 45%, #fcd34d 100%);
+  background-image: linear-gradient(90deg, var(--grad-1) 0%, var(--grad-2) 45%, var(--grad-3) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .landing-panel {
-  background: #131a26;
+  background: var(--panel);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 .landing-lift {
@@ -83,7 +182,7 @@ select.field { font-family: inherit; }
 .landing-page a:focus-visible,
 .landing-page button:focus-visible,
 .landing-page [tabindex]:focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 .landing-timeline {
@@ -99,9 +198,9 @@ select.field { font-family: inherit; }
   width: 2.25rem;
   height: 2.25rem;
   border-radius: 9999px;
-  background: #0b0f17;
-  border: 2px solid #38bdf8;
-  color: #e0f2fe;
+  background: var(--bg);
+  border: 2px solid var(--focus);
+  color: var(--accent-text);
   font-weight: 600;
   position: relative;
   z-index: 1;
@@ -119,10 +218,10 @@ select.field { font-family: inherit; }
     opacity: 0.6;
   }
 }
-.landing-art-cell { fill: #0b0f17; stroke: rgba(148, 163, 184, 0.45); stroke-width: 1.5; }
+.landing-art-cell { fill: var(--panel); stroke: rgba(148, 163, 184, 0.45); stroke-width: 1.5; }
 .landing-art-zero { fill: rgba(252, 211, 77, 0.12); stroke: #fcd34d; stroke-dasharray: 4 3; }
-.landing-art-digit { fill: #e6ebf5; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; font-weight: 600; }
-.landing-art-digit-zero { fill: #fcd34d; }
+.landing-art-digit { fill: var(--text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 26px; font-weight: 600; }
+.landing-art-digit-zero { fill: var(--zero); }
 .landing-art-arrow { fill: none; stroke: url(#landing-arrow-grad); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
 @keyframes landing-rise {
@@ -167,9 +266,9 @@ select.field { font-family: inherit; }
   font-weight: 500;
   white-space: nowrap;
 }
-.landing-chip-current { color: #e0f2fe; background: rgba(14, 165, 233, 0.2); border-color: rgba(56, 189, 248, 0.5); }
-.landing-chip-done { color: #bbf7d0; background: rgba(16, 185, 129, 0.12); border-color: rgba(52, 211, 153, 0.35); }
-.landing-chip-locked { color: #cbd5e1; background: rgba(15, 23, 42, 0.6); border-color: rgba(148, 163, 184, 0.4); }
+.landing-chip-current { color: var(--accent-text); background: var(--accent-bg); border-color: var(--accent-border); }
+.landing-chip-done { color: var(--ok-text); background: rgba(16, 185, 129, 0.12); border-color: rgba(52, 211, 153, 0.35); }
+.landing-chip-locked { color: var(--chip-text); background: var(--chip-bg); border-color: rgba(148, 163, 184, 0.4); }
 .landing-bar { height: 0.5rem; border-radius: 9999px; background: rgba(148, 163, 184, 0.2); overflow: hidden; }
 .landing-bar > span {
   display: block;
@@ -181,7 +280,7 @@ select.field { font-family: inherit; }
 .levels-v2 a:focus-visible,
 .levels-v2 button:focus-visible,
 .landing-edge button:focus-visible,
-.landing-edge a:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.landing-edge a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .levels-v2 *,
   .levels-v2 *::before,
@@ -205,8 +304,111 @@ select.field { font-family: inherit; }
   transform: translateY(-2px);
   box-shadow: 0 10px 24px -12px rgba(56, 189, 248, 0.45);
 }
-.demo-card-v3-btn:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.demo-card-v3-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .demo-card-v3-btn,
   .demo-card-v3-btn:hover:not(:disabled) { transform: none; transition: none; }
 }
+
+/* Auth pages v3 */
+.auth-card {
+  display: grid;
+  overflow: hidden;
+  border-radius: 1rem;
+  border: 1px solid var(--border);
+  background: var(--panel);
+  box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.7);
+}
+.auth-brand {
+  display: none;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 2.25rem;
+  border-right: 1px solid var(--border);
+  background: linear-gradient(160deg, rgba(14, 165, 233, 0.18), rgba(99, 102, 241, 0.08) 60%, transparent);
+}
+.auth-kicker { font-size: 0.75rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.auth-tagline { font-size: 1.5rem; line-height: 1.25; font-weight: 600; color: var(--text-strong); }
+.auth-benefits { display: grid; gap: 0.75rem; margin: 0; padding: 0; list-style: none; font-size: 0.875rem; color: var(--text-2); }
+.auth-benefits li { position: relative; padding-left: 1.25rem; }
+.auth-benefits li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #38bdf8;
+}
+.auth-form { padding: 1.5rem; }
+.auth-social { display: grid; gap: 0.75rem; }
+.auth-social-btn {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px dashed rgba(148, 163, 184, 0.5);
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: not-allowed;
+  transition: border-color 200ms ease;
+}
+.auth-social-btn:hover { border-color: rgba(148, 163, 184, 0.8); }
+.auth-social-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.auth-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  background: var(--chip-bg);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--chip-text);
+  white-space: nowrap;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.auth-divider::before,
+.auth-divider::after { content: ""; flex: 1; height: 1px; background: rgba(148, 163, 184, 0.25); }
+.auth-note {
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  color: var(--warn-text);
+  background: rgba(245, 158, 11, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.3);
+}
+@media (min-width: 640px) {
+  .auth-form { padding: 2.25rem; }
+  .auth-social { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) {
+  .auth-card { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .auth-brand { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-social-btn { transition: none; }
+}
+
+/* Social placeholders */
+.auth-social-more { margin-top: 0.5rem; }
+.auth-social-dot { display: inline-block; width: 18px; height: 18px; border-radius: 9999px; background: #334155; flex-shrink: 0; }
+
+/* Enabled social providers are real links: solid border, pointer cursor, no underline. */
+.auth-social-live { cursor: pointer; border-style: solid; text-decoration: none; }
+.auth-social-live:hover { border-color: rgba(148, 163, 184, 0.8); }

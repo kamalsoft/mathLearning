@@ -33,7 +33,7 @@ export default function ProfileFields({ values, errors, onChange, disabled }: {
         )}
       </Field>
       <div className="sm:col-span-2">
-        <Field id={goalId} label="Goal (optional)" hint="What you want to get from the course, in your own words."
+        <Field id={goalId} label="Goal (optional)" hint="What you want to be able to do with mental math, for example: check bills quickly, or prepare for exams."
           error={errors["profile.goal"]}>
           {(a) => (
             <textarea {...a} rows={3} className="field w-full" value={values.goal} disabled={disabled}
@@ -58,15 +58,6 @@ export default function ProfileFields({ values, errors, onChange, disabled }: {
           </select>
         )}
       </Field>
-      <div className="sm:col-span-2">
-        <label className="flex min-h-10 items-center gap-3 text-sm text-slate-200">
-          <input type="checkbox" className="h-5 w-5 accent-sky-400" checked={values.reminders} disabled={disabled}
-            aria-describedby={errors["profile.reminders"] ? `${uid}-rem-error` : undefined}
-            onChange={(e) => onChange({ reminders: e.target.checked })} />
-          Send me reminders for my daily practice
-        </label>
-        {errors["profile.reminders"] && <p id={`${uid}-rem-error`} className="text-xs text-rose-300">{errors["profile.reminders"]}</p>}
-      </div>
     </div>
   );
 }

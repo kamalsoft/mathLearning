@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { StateFileError } from "@/lib/atomicJson";
-import { requireUser } from "@/lib/auth/guard";
+import { requireSection } from "@/lib/auth/guard";
 import { summarizeAttempt, type QuizItemResult } from "@/lib/reportScoring";
 import { SKILL_ORDER, type SkillId } from "@/lib/skills";
 import { readJsonBody } from "@/lib/validateState";
@@ -14,7 +14,7 @@ interface SessionFile { schemaVersion: 1; sessions: unknown[] }
 const UNREADABLE = () => NextResponse.json({ error: "state file unreadable" }, { status: 500 });
 
 export async function GET(request: Request) {
-  const auth = await requireUser(request);
+  const auth = await requireSection(request, "report");
   if (auth instanceof NextResponse) return auth;
   try {
     return NextResponse.json({ schemaVersion: 1, attempts: readAttempts(auth.userDir) });
@@ -35,14 +35,15 @@ function validItem(i: unknown): i is QuizItemResult {
 
 // POST {kind:"quiz", items} → server recomputes the summary and deltas; {kind:"drill", entry} → session log.
 export async function POST(request: Request) {
-  const auth = await requireUser(request);
-  if (auth instanceof NextResponse) return auth;
   const read = await readJsonBody(request);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });
   const body = read.body as { kind?: string; items?: unknown; entry?: unknown } | null;
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     return NextResponse.json({ error: "body must be a JSON object" }, { status: 422 });
   }
+  // Quiz results belong to the Report section; drill entries belong to Practice.
+  const auth = await requireSection(request, body.kind === "quiz" ? "report" : "practice");
+  if (auth instanceof NextResponse) return auth;
 
   try {
     if (body.kind === "quiz") {

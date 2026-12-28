@@ -7,13 +7,13 @@ import { addSubmission, getAssignment } from "@/lib/assignmentStore";
 import { saveUpload, removeUpload } from "@/lib/assignmentUpload";
 import { errorResponse, isUuid, MAX_UPLOAD_REQUEST_BYTES, parseAnswers, publicSubmission } from "@/lib/assignmentHttp";
 import { AssignmentError, type Submission } from "@/lib/assignmentTypes";
-import { requireUser } from "@/lib/auth/guard";
+import { requireSection } from "@/lib/auth/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await requireUser(request);
+  const auth = await requireSection(request, "assignments");
   if (auth instanceof NextResponse) return auth;
   const { id } = await params;
   if (!isUuid(id)) return NextResponse.json({ error: "assignment id must be a UUID" }, { status: 400 });

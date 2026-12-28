@@ -31,7 +31,7 @@ Skills: `x2, x11, x12, x5, x6, x7, x9, x8, x4, x3` (drills: 5-digit, `a` in 1000
 | `eleven_add` | Running column sum; tick at ≥ 11; `total = ticks·11 + remainder`. Drills add 2–4 numbers of 3–4 digits | `src/lib/stage2.ts` (`elevenRule`, `addColumns`) |
 | `mod9` | Verdict drill: is `claimed = a·b`? Half the items are slips that mod 9 can catch and transpositions it cannot | `mod9Passes` in `src/lib/stage2.ts` |
 
-mod-9 panel: required on product and sum answers (`mul1`, `mulk`, `add`, `ut`, `square`) when the rhythm rule applies. Week 3 onward is mandatory (`weekOf` in `src/lib/state.ts`). Division uses its own NT check.
+mod-9 panel: required on product and sum answers (`mul1`, `mulk`, `add`, `ut`, `square`) when the active skill is Stage 2 or higher, or when the learner is in week 3 or later (`weekOf` in `src/lib/state.ts`; the check in `PracticePanel.tsx`, `ErrorModal.tsx` and `Capstone.tsx`). Division uses its own NT check.
 
 ## Stage 3 — Multi-digit UT
 | Skill | Drill | Status |

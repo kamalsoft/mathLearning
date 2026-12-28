@@ -5,14 +5,14 @@ import { buildAssignment, ASSIGNMENT_MAX_COUNT, ASSIGNMENT_MIN_COUNT } from "@/l
 import { createAssignment, loadAssignments } from "@/lib/assignmentStore";
 import { errorResponse, loadLearnerState, publicAssignment, publicSubmission } from "@/lib/assignmentHttp";
 import { loadPath } from "@/lib/pathStore";
-import { requireUser } from "@/lib/auth/guard";
+import { requireSection } from "@/lib/auth/guard";
 import { readJsonBody } from "@/lib/validateState";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  const auth = await requireUser(request);
+  const auth = await requireSection(request, "assignments");
   if (auth instanceof NextResponse) return auth;
   try {
     const { assignments } = loadAssignments(auth.userDir);
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const auth = await requireUser(request);
+  const auth = await requireSection(request, "assignments");
   if (auth instanceof NextResponse) return auth;
   const read = await readJsonBody(request);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });

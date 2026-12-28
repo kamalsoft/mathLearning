@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { DemoAccessConfig, DemoSection } from "@/lib/demoAccess";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import { LandingPage, LevelsPage } from "@/components/auth/LandingPage";
 import SignInForm from "@/components/auth/SignInForm";
@@ -42,6 +43,8 @@ export default function Page() {
 function Gate() {
   const { status, refresh } = useAuth();
   const [view, setView] = useState<PublicView>("landing");
+  // OAuth callbacks redirect to "/?auth_error=..."; open sign-in so the reason is shown.
+  useEffect(() => { if (new URLSearchParams(window.location.search).has("auth_error")) setView("signin"); }, []);
 
   if (status === "loading") return <main className="p-6 text-slate-400" aria-live="polite">Loading…</main>;
   if (status === "signedIn") {
@@ -72,8 +75,32 @@ function Gate() {
   return <LandingPage onSignUp={toSignUp} onSignIn={toSignIn} onLevels={() => setView("levels")} onDemo={done} />;
 }
 
+// Lock icon for demo sections the admin has switched off. Decorative: the label carries the meaning.
+function LockIcon() {
+  return (
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+      <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
+const LOCKED_TEXT = "Available after you sign up to the app";
+
+function LockedSection({ label }: { label: string }) {
+  return (
+    <section aria-labelledby="locked-section-title" className="space-y-2 rounded-xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">
+      <h2 id="locked-section-title" className="flex items-center justify-center gap-2 text-lg font-semibold text-slate-300">
+        <LockIcon />{label}
+      </h2>
+      <p className="text-slate-400">{LOCKED_TEXT}</p>
+    </section>
+  );
+}
+
 function Shell() {
   const [portion, setPortion] = useState<PortionId>("learn");
+  // Demo visitors only: which sections the admin has opened. Until it loads, nothing is greyed (the server still enforces).
+  const [demoAccess, setDemoAccess] = useState<DemoAccessConfig | null>(null);
   useEffect(() => {
     const go = (e: Event) => setPortion((e as CustomEvent<PortionId>).detail);
     window.addEventListener("studio:navigate", go);
@@ -82,6 +109,13 @@ function Shell() {
   const { state, status, message } = useStudio();
   const { user, signOut } = useAuth();
   const tabs = user?.role === "admin" ? [...PORTIONS, ADMIN_TAB] : PORTIONS;
+  const isDemo = user?.isDemo === true;
+  useEffect(() => {
+    if (!isDemo) return;
+    fetch("/api/demo-access").then((r) => (r.ok ? r.json() : null)).then((j: DemoAccessConfig | null) => { if (j) setDemoAccess(j); }).catch(() => undefined);
+  }, [isDemo]);
+  const isLocked = (id: PortionId) => isDemo && demoAccess !== null && id !== "admin" && !demoAccess.sections[id as DemoSection];
+  const lockedHere = isLocked(portion);
   // Same rule as assignmentLevel in src/lib/assignments.ts, inlined because that module imports node:crypto.
   const level = state ? Math.max(1, ...state.unlocked.map((s) => SKILL_STAGE[s])) : null;
   return (
@@ -90,12 +124,16 @@ function Shell() {
         <div className="space-y-4">
           <h1 className="text-2xl font-semibold tracking-tight">Mental Math Atelier</h1>
           <nav role="tablist" aria-label="Portions" className="flex flex-wrap gap-2">
-            {tabs.map((p) => (
-              <button key={p.id} role="tab" aria-selected={portion === p.id} onClick={() => setPortion(p.id)}
-                className={`min-h-10 rounded-lg px-4 py-2 text-sm ${portion === p.id ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40" : "bg-[#131a26] text-slate-400 ring-1 ring-white/10 hover:text-slate-200"}`}>
-                {p.label}
-              </button>
-            ))}
+            {tabs.map((p) => {
+              const off = isLocked(p.id);
+              return (
+                <button key={p.id} role="tab" aria-selected={portion === p.id} aria-disabled={off ? "true" : undefined} onClick={() => setPortion(p.id)}
+                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-4 py-2 text-sm ${portion === p.id ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40" : "bg-[#131a26] text-slate-400 ring-1 ring-white/10 hover:text-slate-200"} ${off ? "opacity-50" : ""}`}>
+                  {off && <LockIcon />}
+                  {p.label}
+                </button>
+              );
+            })}
           </nav>
         </div>
         <div className="space-y-2 text-right text-xs text-slate-400" aria-live="polite">
@@ -107,16 +145,17 @@ function Shell() {
         </div>
       </header>
 
-      {portion === "learn" && (state && level !== null
+      {lockedHere && <LockedSection label={tabs.find((t) => t.id === portion)?.label ?? ""} />}
+      {!lockedHere && portion === "learn" && (state && level !== null
         ? <CurrentLevelCard level={level} skills={state.skills} />
         : null)}
-      {portion === "learn" && (state
+      {!lockedHere && portion === "learn" && (state
         ? <LearnHub key={level} startModuleId={STAGE_MODULE[level ?? 1]} />
         : <p className="text-slate-400">Loading your level…</p>)}
-      {portion === "practice" && <PracticePanel onOpenLearn={() => setPortion("learn")} />}
-      {portion === "assignments" && <AssignmentsPanel />}
-      {portion === "report" && <ReportSuite />}
-      {portion === "settings" && <SettingsPanel />}
+      {!lockedHere && portion === "practice" && <PracticePanel onOpenLearn={() => setPortion("learn")} />}
+      {!lockedHere && portion === "assignments" && <AssignmentsPanel />}
+      {!lockedHere && portion === "report" && <ReportSuite />}
+      {!lockedHere && portion === "settings" && <SettingsPanel />}
       {portion === "admin" && user?.role === "admin" && <AdminPanel />}
     </main>
   );

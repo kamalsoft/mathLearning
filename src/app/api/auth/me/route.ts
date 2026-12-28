@@ -1,6 +1,6 @@
 // GET → 200 { user } or 401. PATCH { name?, profile? } updates the caller's own name and profile. Role cannot change here.
 import { NextResponse } from "next/server";
-import { authErrorResponse, requireUser } from "@/lib/auth/guard";
+import { authErrorResponse, requireSection, requireUser } from "@/lib/auth/guard";
 import { updateUser } from "@/lib/auth/userStore";
 import { readJsonBody } from "@/lib/validateState";
 
@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requireUser(request);
+  const auth = await requireSection(request, "settings");
   if (auth instanceof NextResponse) return auth;
   const read = await readJsonBody(request);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });

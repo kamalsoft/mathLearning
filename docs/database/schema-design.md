@@ -8,9 +8,9 @@ Some of these files are still changing (approvals, demo, path, messages). Fields
 designed in; re-check once those land (see §9).
 
 Single database file: `data/mma.sqlite` (plus `-wal`, `-shm`). Git-ignored. Contains password hashes.
-Code: `src/lib/db/` (see `docs/architecture.md` §5a). Migrations 001–004 are the files `src/lib/db/migrations/001_init.sql` … `004_messages.sql`; they are new in this change and not applied to any database yet.
+Code: `src/lib/db/` (see `docs/architecture.md` §5a). Migrations 001–005 are the files `src/lib/db/migrations/001_init.sql` … `005_social_sign_in.sql`. They are applied on first use of the SQLite store; `data/mma.sqlite` exists in this checkout. Migration 005 is not described in §1 below; see `docs/architecture.md` §9 and `data/README.md`.
 
-### Decisions applied (defaults, the user has not answered D1–D7)
+### Decisions applied (recorded defaults; SQLite is the current storage decision)
 - D1 `better-sqlite3` 12.11.1 (native build OK on this Mac, SQLite 3.53.2). No `node:sqlite` fallback was needed.
 - D2 JSON files kept after cut-over as a read-only archive. The importer never deletes or moves them.
 - D3 `learning_path.skill_id UNIQUE`. `validatePath` already rejects a duplicate skill; the database enforces it too (tested).
@@ -431,7 +431,7 @@ Runner: `schema_migrations` tracks applied versions. At boot, if any migration i
    Then open the copy and run `PRAGMA quick_check`; fail the boot if it is not `ok`.
 3. Apply each pending migration in its own `BEGIN IMMEDIATE` … `COMMIT`, with an insert into `schema_migrations`.
 
-Order: `001_init` → `002_rules_path` → `003_assignments` → `004_messages`. Each is additive (no drops).
+Order: `001_init` → `002_rules_path` → `003_assignments` → `004_messages` → `005_social_sign_in` (added later; adds `users.social_only` and `user_identities`). Each is additive (no drops).
 Later changes: new migration files only; never edit an applied file (checksum check catches it).
 Backups kept: last 14 (decision D6). They contain password hashes: same protection as the live file.
 

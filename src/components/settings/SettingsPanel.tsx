@@ -1,11 +1,12 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Field, FormStatus } from "@/components/auth/Field";
 import ProfileFields from "@/components/auth/ProfileFields";
 import Inbox from "@/components/messages/Inbox";
 import { valuesFromUser, validateProfileForm, type ProfileFormValues } from "@/lib/profileForm";
+import { prefersDark, readStoredTheme, resolveTheme, saveTheme, type EffectiveTheme, type ThemeChoice } from "@/lib/theme";
 
 // One line per setting: what it changes.
 const EXPLAIN = {
@@ -15,8 +16,53 @@ const EXPLAIN = {
   goal: "Your own note on what you want to achieve. Saved only to your profile.",
   dailyMinutes: "Your target length for each day's practice.",
   timezone: "Used to work out your local day for practice and reminders.",
-  reminders: "Turns reminders for daily practice on or off.",
 };
+
+const THEME_OPTIONS: { value: ThemeChoice; label: string; text: string }[] = [
+  { value: "light", label: "Light", text: "Light backgrounds with dark text." },
+  { value: "dark", label: "Dark", text: "Dark backgrounds with light text." },
+  { value: "system", label: "System", text: "Follows your device's light or dark setting." },
+];
+
+// Stored in this browser only, so the choice does not follow the account to other devices.
+function AppearanceSection() {
+  const uid = useId();
+  const [choice, setChoice] = useState<ThemeChoice>("system");
+  const [effective, setEffective] = useState<EffectiveTheme>("dark");
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setEffective(resolveTheme(readStoredTheme(), mq.matches));
+    setChoice(readStoredTheme());
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  function pick(next: ThemeChoice) {
+    setChoice(next);
+    saveTheme(next);
+    setEffective(resolveTheme(next, prefersDark()));
+  }
+
+  return (
+    <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+      <h3 id={`${uid}-appearance`} className="text-sm font-semibold text-slate-200">Appearance</h3>
+      <div role="radiogroup" aria-labelledby={`${uid}-appearance`} className="mt-3 grid gap-2 sm:grid-cols-3">
+        {THEME_OPTIONS.map((o) => (
+          <label key={o.value} className={`flex min-h-10 cursor-pointer flex-col gap-1 rounded-lg p-3 ring-1 ${choice === o.value ? "bg-sky-500/20 ring-sky-400/40" : "ring-white/10 hover:bg-white/5"}`}>
+            <span className="flex items-center gap-2 text-sm font-medium text-slate-200">
+              <input type="radio" name={`${uid}-theme`} value={o.value} checked={choice === o.value} onChange={() => pick(o.value)} className="h-4 w-4 accent-sky-500" />
+              {o.label}
+            </span>
+            <span className="text-xs text-slate-400">{o.text}</span>
+          </label>
+        ))}
+      </div>
+      <p className="mt-3 text-xs text-slate-400" aria-live="polite">Showing: <span className="text-slate-200">{effective === "dark" ? "Dark" : "Light"}</span> theme. The landing and levels pages always use Light.</p>
+    </div>
+  );
+}
 
 export default function SettingsPanel() {
   const { user, refresh, signOut } = useAuth();
@@ -75,6 +121,8 @@ function SettingsForm({ initial, email, role, refresh, signOut }: {
         <p className="text-sm text-slate-400">Change how your account and daily practice are set up.</p>
       </div>
 
+      <AppearanceSection />
+
       <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
         <h3 className="text-sm font-semibold text-slate-200">Account</h3>
         <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-[120px_1fr]">
@@ -98,7 +146,6 @@ function SettingsForm({ initial, email, role, refresh, signOut }: {
           <li>Goal: {EXPLAIN.goal}</li>
           <li>Daily minutes: {EXPLAIN.dailyMinutes}</li>
           <li>Time zone: {EXPLAIN.timezone}</li>
-          <li>Reminders: {EXPLAIN.reminders}</li>
         </ul>
 
         <div className="flex flex-wrap items-center justify-between gap-3">

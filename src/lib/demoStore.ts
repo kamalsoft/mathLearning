@@ -1,6 +1,6 @@
-// Server-only: resets the demo account's data to the seed, so every newcomer starts from the same place.
+// Server-only: one account per demo visitor, seeded from demoSeedState. Expired and excess demo accounts are removed with their sessions and data.
 import fs from "node:fs";
-import { userFiles, userIdFromDir } from "./apiPaths";
+import { userDataDir, userFiles, userIdFromDir } from "./apiPaths";
 import { writeJsonAtomic } from "./atomicJson";
 import { loadAssignments, sweepUploads } from "./assignmentStore";
 import { removeUpload } from "./assignmentUpload";
@@ -10,6 +10,9 @@ import { clearLearnerState, saveLearnerState } from "./db/repositories/learnerSt
 import { clearAttempts, insertAttempt } from "./db/repositories/attempts";
 import { clearSessionLogs } from "./db/repositories/sessionLogs";
 import { deleteAssignments } from "./db/repositories/assignments";
+import { createDemoUser } from "./auth/userStore";
+import type { PublicUser } from "./auth/userStore";
+import { removeSessionsForUsers } from "./auth/sessions";
 
 export function resetDemoData(userDir: string, now: Date): void {
   if (sqliteStore()) {
@@ -38,4 +41,24 @@ export function resetDemoData(userDir: string, now: Date): void {
   writeJsonAtomic(files.attempts, { schemaVersion: 1, attempts: demoSeedAttempts(now) });
   writeJsonAtomic(files.sessionLog, { schemaVersion: 1, sessions: [] });
   writeJsonAtomic(files.assignments, { schemaVersion: 1, assignments: [] });
+}
+
+// Creates this visitor's account and seeds its data. Returns the new account (the caller sets the session cookie).
+export async function startDemoVisitor(now: Date): Promise<PublicUser> {
+  const { user, removed } = await createDemoUser(now);
+  await removeSessionsForUsers(removed);
+  // SQLite rows cascade with their user row; JSON folders and upload files are removed here.
+  if (sqliteStore()) sweepUploads();
+  else for (const id of removed) deleteJsonDemoData(userDataDir(id));
+  resetDemoData(userDataDir(user.id), now);
+  return user;
+}
+
+function deleteJsonDemoData(userDir: string): void {
+  try {
+    for (const rec of loadAssignments(userDir).assignments) for (const s of rec.submissions) if (s.upload) removeUpload(s.upload.file);
+  } catch {
+    /* unreadable store: the folder is removed below anyway */
+  }
+  fs.rmSync(userDir, { recursive: true, force: true });
 }

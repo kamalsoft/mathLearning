@@ -43,7 +43,7 @@ export default function LearnersView() {
           <tbody>
             {learners.map((u) => (
               <tr key={u.id} className="border-t border-white/10 text-slate-200">
-                <td className="p-2">{u.name}</td>
+                <td className="p-2">{u.name}{u.isDemo && <span className="ml-2 rounded bg-amber-500/20 px-2 py-0.5 text-xs text-amber-200">Demo</span>}</td>
                 <td className="p-2">{u.email}</td>
                 <td className="p-2 capitalize">{u.status}</td>
                 <td className="p-2">{u.group ?? "None"}</td>

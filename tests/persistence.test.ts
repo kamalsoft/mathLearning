@@ -42,6 +42,7 @@ vi.mock("@/lib/auth/guard", async () => {
   const user = { id: "00000000-0000-4000-8000-000000000001", email: "test@example.com", name: "Test", role: "learner", profile: {}, createdAt: "2026-12-28T00:00:00.000Z" };
   return {
     requireUser: async () => ({ user, userDir: DATA_DIR }),
+    requireSection: async () => ({ user, userDir: DATA_DIR }),
     requireAdmin: async () => ({ user, userDir: DATA_DIR }),
     authErrorResponse: () => null,
   };

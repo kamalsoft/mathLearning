@@ -3,11 +3,13 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { readJson, StateFileError, writeJsonAtomic } from "../atomicJson";
-import { ASSIGNMENTS_FILE, ATTEMPTS_FILE, SESSION_LOG_FILE, STATE_FILE, USERS_FILE, userDataDir } from "../apiPaths";
+import { ASSIGNMENTS_FILE, ATTEMPTS_FILE, SESSION_LOG_FILE, STATE_FILE, USERS_FILE, dataDir, userDataDir } from "../apiPaths";
 import { hashPassword, PASSWORD_MAX, PASSWORD_MIN } from "./password";
 import { randomBytes } from "node:crypto";
-import { getDb, inTransaction, sqliteStore } from "../db/connection";
+import { getDb, inTransaction, sqliteStore, type Db } from "../db/connection";
+import { ImportError, importJson } from "../db/importJson";
 import * as repo from "../db/repositories/users";
+import type { OAuthProvider } from "./oauthConfig";
 
 export type Role = "admin" | "learner";
 export const AGE_BANDS = ["under-13", "13-17", "18-24", "25-44", "45+"] as const;
@@ -35,11 +37,17 @@ export interface User {
   group?: string | null;
   isDemo?: boolean;
   lastSignInAt?: string | null;
+  // Social sign-in: linked provider accounts, and true when the account was created by a provider (password sign-in refused).
+  identities?: { provider: OAuthProvider; providerUserId: string }[];
+  socialOnly?: boolean;
 }
 
-export const effectiveStatus = (u: User): UserStatus => u.status ?? "approved";
+export const effectiveStatus = (u: { status?: UserStatus }): UserStatus => u.status ?? "approved";
 export const GROUP_MAX = 40;
-export const DEMO_EMAIL = "demo@mental-math.local";
+export const DEMO_EMAIL_DOMAIN = "demo.mental-math.local";
+export const isDemoEmail = (email: string) => email.endsWith(`@${DEMO_EMAIL_DOMAIN}`);
+export const DEMO_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+export const DEMO_MAX_ACCOUNTS = 200;
 
 export type UserStatus = "pending" | "approved" | "rejected";
 export type PublicUser = Omit<User, "passwordHash">;
@@ -55,7 +63,7 @@ export class AccountError extends Error {
   }
 }
 
-export const toPublic = ({ passwordHash: _hash, ...rest }: User): PublicUser => rest;
+export const toPublic = ({ passwordHash: _hash, identities: _ids, socialOnly: _so, ...rest }: User): PublicUser => rest;
 
 export function isValidTimezone(tz: string): boolean {
   try {
@@ -116,6 +124,13 @@ function parsePassword(v: unknown, fields: FieldErrors): string | null {
   return v;
 }
 
+// Same limits as the user_identities CHECKs in migration 005.
+const isStoredIdentity = (i: unknown): boolean => {
+  const y = (typeof i === "object" && i !== null ? i : {}) as Record<string, unknown>;
+  return (y.provider === "google" || y.provider === "github") && typeof y.providerUserId === "string" &&
+    y.providerUserId.length >= 1 && y.providerUserId.length <= 255;
+};
+
 // Checks a stored user record on read. Anything malformed means the file is damaged.
 export function validateStoredUser(u: unknown): u is User {
   if (typeof u !== "object" || u === null) return false;
@@ -128,7 +143,9 @@ export function validateStoredUser(u: unknown): u is User {
     (x.status === undefined || x.status === "pending" || x.status === "approved" || x.status === "rejected") &&
     (x.group === undefined || x.group === null || typeof x.group === "string") &&
     (x.isDemo === undefined || typeof x.isDemo === "boolean") &&
-    (x.lastSignInAt === undefined || x.lastSignInAt === null || typeof x.lastSignInAt === "string");
+    (x.lastSignInAt === undefined || x.lastSignInAt === null || typeof x.lastSignInAt === "string") &&
+    (x.socialOnly === undefined || typeof x.socialOnly === "boolean") &&
+    (x.identities === undefined || (Array.isArray(x.identities) && x.identities.every(isStoredIdentity)));
 }
 
 export function loadUsers(): User[] {
@@ -178,6 +195,18 @@ function migrateLegacyFiles(adminId: string): void {
 
 export interface SignUpInput { name: unknown; email: unknown; password: unknown; profile: unknown }
 
+// Admins are set by configuration: ADMIN_EMAILS (comma-separated). With it empty, the first account becomes admin.
+export function adminEmails(): string[] {
+  return (process.env.ADMIN_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e.length > 0);
+}
+
+// The role a new account gets. noAdminYet is true until an admin exists (the legacy data goes to that first admin).
+export function roleFor(email: string, hasAnyUser: boolean): Role {
+  const configured = adminEmails();
+  if (configured.includes(email.trim().toLowerCase())) return "admin";
+  return configured.length === 0 && !hasAnyUser ? "admin" : "learner";
+}
+
 // The first account created becomes the admin and takes over the pre-accounts data.
 export function signUp(input: SignUpInput): Promise<PublicUser> {
   return serialize(async () => {
@@ -195,8 +224,8 @@ export function signUp(input: SignUpInput): Promise<PublicUser> {
     if (users.some((u) => u.email === email)) throw new AccountError("Could not create account with these details", 409);
 
     const id = randomUUID();
-    const role: Role = users.length === 0 ? "admin" : "learner";
-    if (role === "admin") migrateLegacyFiles(id);
+    const role: Role = roleFor(email, users.length > 0);
+    if (role === "admin" && !users.some((u) => u.role === "admin")) migrateLegacyFiles(id);
     // Only the first account (admin) is approved at sign-up; everyone else waits for an admin.
     const status: UserStatus = role === "admin" ? "approved" : "pending";
     const user: User = { id, email, name, passwordHash: await hashPassword(password), role, profile, createdAt: new Date().toISOString(), status, group: null, lastSignInAt: null };
@@ -211,12 +240,26 @@ async function signUpSqlite(d: { name: string; email: string; password: string; 
   const db = getDb();
   return db.transaction(() => {
     if (repo.findUserByEmail(db, d.email)) throw new AccountError("Could not create account with these details", 409);
-    const role: Role = repo.countUsers(db) === 0 ? "admin" : "learner";
-    // Only the first account (admin) is approved at sign-up; everyone else waits for an admin.
+    const role: Role = roleFor(d.email, repo.countUsers(db) > 0);
+    const firstAdmin = role === "admin" && repo.countAdmins(db) === 0;
+    // Configured or first admins are approved at sign-up; everyone else waits for an admin.
     const user: User = { id: randomUUID(), email: d.email, name: d.name, passwordHash, role, profile: d.profile, createdAt: new Date().toISOString(), status: role === "admin" ? "approved" : "pending", group: null, lastSignInAt: null };
     repo.insertUser(db, user);
+    if (firstAdmin) inheritLegacyJson(db, user.id);
     return toPublic(user);
-  })();
+  }).immediate();
+}
+
+// The first admin takes over the pre-accounts JSON, as the JSON path does. The import is a savepoint inside the sign-up
+// transaction: if it fails, its rows roll back, the account is still created, and the JSON files are not touched.
+// Rerun later with MMA_CUTOVER_STEP=import (scripts/cutover.run.test.ts); same-content files are skipped.
+function inheritLegacyJson(db: Db, adminId: string): void {
+  try {
+    importJson(db, { sourceDir: dataDir(), legacyOwnerId: adminId });
+  } catch (err) {
+    const detail = err instanceof ImportError ? JSON.stringify({ rejects: err.report.rejects, mismatches: err.report.mismatches }) : String(err);
+    console.error(`Legacy JSON not copied for the first admin: ${detail}`);
+  }
 }
 
 // Updates the signed-in user's own name and/or profile. Role and email cannot be changed here.
@@ -309,33 +352,94 @@ export function updateUserByAdmin(actorId: string, targetId: string, patch: Admi
   }));
 }
 
-// Creates or reuses the demo account. Its password is random and never shown, so password sign-in cannot reach it.
-export function ensureDemoUser(): Promise<PublicUser> {
+// One new demo account per visitor. In the same queue step, demo accounts older than 24 hours are removed, then the oldest
+// demo accounts until there is room for this one under DEMO_MAX_ACCOUNTS. Returns the removed ids so the caller can clear their sessions and data.
+export function createDemoUser(now: Date): Promise<{ user: PublicUser; removed: string[] }> {
   return serialize(async () => {
     const all = loadUsers();
-    const existing = all.find((u) => u.email === DEMO_EMAIL);
-    if (existing) {
-      Object.assign(existing, { isDemo: true, role: "learner", status: "approved", group: "demo" });
-      if (sqliteStore()) repo.updateAccess(getDb(), existing);
-      else writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: all });
-      return toPublic(existing);
-    }
+    const demos = all.filter((u) => u.isDemo).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const expired = demos.filter((u) => now.getTime() - Date.parse(u.createdAt) > DEMO_MAX_AGE_MS);
+    const live = demos.filter((u) => !expired.includes(u));
+    const removed = [...expired, ...live.slice(0, Math.max(0, live.length - DEMO_MAX_ACCOUNTS + 1))].map((u) => u.id);
     const profile: Profile = { ageBand: "25-44", studyLevel: "self-taught", goal: "Try the demo", dailyMinutes: 15, timezone: "UTC", reminders: false };
     const user: User = {
       id: randomUUID(),
-      email: DEMO_EMAIL,
+      email: `demo-${randomBytes(8).toString("hex")}@${DEMO_EMAIL_DOMAIN}`,
       name: "Demo learner",
+      // Random and never shown; password sign-in to a demo email is refused before any hash check.
       passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
       role: "learner",
       profile,
-      createdAt: new Date().toISOString(),
+      createdAt: now.toISOString(),
       status: "approved",
       group: "demo",
       isDemo: true,
       lastSignInAt: null,
     };
-    if (sqliteStore()) repo.insertUser(getDb(), user);
-    else writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: [...all, user] });
-    return toPublic(user);
+    if (sqliteStore()) {
+      inTransaction(() => {
+        repo.deleteDemoUsers(getDb(), removed);
+        repo.insertUser(getDb(), user);
+      });
+    } else {
+      writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: [...all.filter((u) => !removed.includes(u.id)), user] });
+    }
+    return { user: toPublic(user), removed };
   });
+}
+
+// Social sign-in. Profile defaults for accounts created by a provider; the learner can change them in settings.
+const SOCIAL_PROFILE: Profile = { ageBand: "25-44", studyLevel: "self-taught", goal: "", dailyMinutes: 15, timezone: "UTC", reminders: false };
+
+export interface SocialIdentity { provider: OAuthProvider; providerUserId: string; email: string; name: string }
+
+// Finds the account by provider identity, then by email (the caller has already checked the provider's email is verified).
+// Creates a pending account unless it is the first one ever (admin, approved). Returns "blocked" for the demo domain.
+export function signInWithIdentity(id: SocialIdentity): Promise<{ user: PublicUser } | { blocked: true; reason?: "email_in_use" }> {
+  return serialize(async () => {
+    if (isDemoEmail(id.email)) return { blocked: true as const };
+    const link = { provider: id.provider, providerUserId: id.providerUserId };
+    const hasLink = (u: User) => u.identities?.some((i) => i.provider === id.provider && i.providerUserId === id.providerUserId) ?? false;
+    if (sqliteStore()) return signInWithIdentitySqlite(id, link);
+
+    const all = loadUsers();
+    const existing = all.find(hasLink);
+    if (existing) return { user: toPublic(existing) };
+    // Never link by email: sign-up does not verify email, so a matching address may belong to someone else.
+    if (all.some((u) => u.email === id.email)) return { blocked: true as const, reason: "email_in_use" as const };
+    const userId = randomUUID();
+    const role: Role = roleFor(id.email, all.length > 0);
+    if (role === "admin" && !all.some((u) => u.role === "admin")) migrateLegacyFiles(userId);
+    const user: User = {
+      id: userId, email: id.email, name: id.name,
+      // Random and never disclosed: the account has no password, and socialOnly refuses password sign-in before any check.
+      passwordHash: await hashPassword(randomBytes(64).toString("base64url")),
+      role, profile: SOCIAL_PROFILE, createdAt: new Date().toISOString(),
+      status: role === "admin" ? "approved" : "pending", group: null, lastSignInAt: null,
+      identities: [link], socialOnly: true,
+    };
+    writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: [...all, user] });
+    return { user: toPublic(user) };
+  });
+}
+
+async function signInWithIdentitySqlite(id: SocialIdentity, link: { provider: OAuthProvider; providerUserId: string }): Promise<{ user: PublicUser } | { blocked: true; reason: "email_in_use" }> {
+  const passwordHash = await hashPassword(randomBytes(64).toString("base64url"));
+  const db = getDb();
+  return db.transaction(() => {
+    const existing = repo.findUserByIdentity(db, id.provider, id.providerUserId);
+    if (existing) return { user: toPublic(existing) };
+    // Never link by email (see signInWithIdentity): a matching address may belong to someone else.
+    if (repo.findUserByEmail(db, id.email)) return { blocked: true as const, reason: "email_in_use" as const };
+    const role: Role = roleFor(id.email, repo.countUsers(db) > 0);
+    const firstAdmin = role === "admin" && repo.countAdmins(db) === 0;
+    const user: User = {
+      id: randomUUID(), email: id.email, name: id.name, passwordHash, role, profile: SOCIAL_PROFILE, createdAt: new Date().toISOString(),
+      status: role === "admin" ? "approved" : "pending", group: null, lastSignInAt: null, identities: [link], socialOnly: true,
+    };
+    repo.insertUser(db, user);
+    repo.insertIdentity(db, link.provider, link.providerUserId, user.id);
+    if (firstAdmin) inheritLegacyJson(db, user.id);
+    return { user: toPublic(user) };
+  }).immediate();
 }

@@ -19,7 +19,7 @@ flowchart LR
     K --> J["JsonStoragePlugin<br/>(server only)"]
 ```
 
-`createStudioKernel()` (`src/core/studio.ts`) is the client kernel and has no persistence. The `/api/state` route builds a server kernel with `JsonStoragePlugin` for `onSessionPersist`. `/api/report` does not use the kernel; it writes its JSON files directly.
+`createStudioKernel()` (`src/core/studio.ts`) is the client kernel and has no persistence. `src/lib/userDataStore.ts` builds a server kernel with `JsonStoragePlugin` for `onSessionPersist` (JSON store only). `/api/report` does not use the kernel.
 
 ### Hook tap table
 | Hook | Kind | Taps (plugin) | Purpose |
@@ -54,8 +54,14 @@ Stage plugins by kind: Stage 1 `mul1`; Stage 2 `add`, `mod9`; Stage 3 `ut`; Stag
 | `src/lib/diagrams.ts`, `traceSteps.ts` | Mermaid sources and worked-trace steps |
 | `src/lib/atomicJson.ts`, `validateState.ts`, `localStorageAdapter.ts`, `apiPaths.ts` | Atomic writer, state validation, localStorage mirror (`trachtenberg_studio_v1`), file paths |
 | `src/content/learn.ts` | Learn modules and sections |
-| `src/lib/db/` | SQLite layer: `connection.ts` (one connection, pragmas, `MMA_STORE` flag), `migrate.ts` (runner, backups), `migrations/001`–`004` (`.sql`), `repositories/` (the only code that runs SQL), `importJson.ts` (one-off cut-over), `errors.ts`, `refData.ts` |
+| `src/lib/db/` | SQLite layer: `connection.ts` (one connection, pragmas, `MMA_STORE` flag), `migrate.ts` (runner, backups), `migrations/001`–`005` (`.sql`), `repositories/` (the only code that runs SQL), `importJson.ts` (one-off cut-over), `errors.ts`, `refData.ts` |
 | `src/lib/userDataStore.ts` | Per-learner state, attempts and drill log: JSON files or SQLite, chosen by the flag |
+| `src/lib/auth/` | Accounts and sessions: `userStore.ts` (sign-up, approval, roles, demo users, social identities), `sessions.ts`, `guard.ts` (route guards), `rateLimit.ts`, `password.ts`, `oauthConfig.ts`, `oauthProviders.ts`, `oauthState.ts` |
+| `src/lib/rules.ts`, `rulesStore.ts` | Level gate rules (pure) and the global `data/rules.json` store |
+| `src/lib/path.ts`, `pathStore.ts` | Learning path (pure) and the global `data/path.json` store |
+| `src/lib/demoAccess.ts`, `demoAccessStore.ts`, `demoStore.ts` | Demo section switches (pure), their file store, and per-visit demo accounts |
+| `src/lib/messageStore.ts`, `adminView.ts` | Admin messages (`data/messages.json`) and the admin message form rules |
+| `src/plugins/` | Kernel plugins: `stagePlugin.ts` (stages 1–5 wrapper), `stateReducerPlugin.ts`, `remediationPlugin.ts`, `jsonStoragePlugin.ts` |
 | `src/app/api/state/route.ts` | `GET` / `PUT` learner state (§5) |
 | `src/app/api/report/route.ts` | `GET` / `POST` attempts and drill log (§5) |
 | `src/components/StudioProvider.tsx` | Client state, hydration, PUT on commit, drill log POST |
@@ -76,11 +82,15 @@ Mastery gate: `isMastered` = at least 20 recorded drills in the skill's `last20`
 - One file, `data/mma.sqlite` (git-ignored; `MMA_DB_FILE` overrides it, tests use a temp file). `better-sqlite3` (native, listed in `serverExternalPackages`). Single writer process (decision D7).
 - Connection pragmas: `foreign_keys=ON`, `journal_mode=WAL`, `busy_timeout=5000`, `synchronous=NORMAL`, `trusted_schema=OFF`. The file is chmod 0600.
 - Migrations: `src/lib/db/migrations/NNN_name.sql`, forward only, applied in order on `getDb()` (first use). Each pending migration first gets a `VACUUM INTO data/backups/<YYYYMMDD-HHMMSS>-before-<NNN>.sqlite` (skipped when no migration was applied yet), checked with `quick_check`. The 14 newest backups are kept (D6). An edited applied migration fails the boot (checksum).
-- Migrations 001 to 004 are described table by table in `docs/database/schema-design.md` §1 (002 to 004 are the sections titled "Migration 002_rules_path" and so on).
+- Migrations 001 to 004 are described table by table in `docs/database/schema-design.md` §1 (002 to 004 are the sections titled "Migration 002_rules_path" and so on). Migration 005 (`users.social_only`, `user_identities`) is described in §9 below and in `data/README.md`.
 - Repositories (`src/lib/db/repositories/`): users, groups, sessions, rateLimits, learnerState, attempts, sessionLogs, assignments, rulesPath, messages, plus counts and importRuns for the importer. Each write that must stay consistent runs in a transaction.
 - Route contracts are unchanged. Routes call `userDataStore`, `userStore`, `sessions`, `rateLimit`, `rulesStore`, `pathStore`, `messageStore`, `assignmentStore`, `demoStore`, which branch on the flag.
 - Caps are triggers in SQL (attempts 200, session logs 500, skill history 50, latency 50, messages 200, submissions 20 per assignment, assignments 50 per user). Upload files of deleted submissions are unlinked by `sweepUploads` from `file_tombstones`.
 - Cut-over: `importJson(db, { sourceDir })` (see `docs/database/schema-design.md` §5). It reads only, is idempotent by file hash and row id, and rolls back on any reject or reconciliation mismatch.
+- First sign-up in sqlite mode (`signUpSqlite`, `userStore.ts`): the first account becomes admin and, in the same transaction, `importJson(db, { sourceDir: dataDir(), legacyOwnerId })` copies the four top-level JSON files (`user-state`, `quiz-attempts`, `session-logs`, `assignments`) into that admin's rows. The import is a savepoint: if it fails, its rows roll back, the account is still created and the error is logged. Later accounts copy nothing.
+- One-off runner: `scripts/cutover.run.test.ts` with `scripts/vitest.cutover.config.mts` (steps `snapshot`, `migrate`, `report`, `import`). Not in `package.json`, not part of the test suite.
+- Rerun after a failed first sign-up copy: `MMA_CUTOVER_STEP=import npx vitest run --config scripts/vitest.cutover.config.mts`. The step finds the earliest admin, refuses if there is none, calls `importJson(db, { sourceDir: data/, legacyOwnerId })` and prints the `ImportReport`. It never writes or moves the JSON files. Each file is copied once (`import_runs`). The step is manual only and never runs on its own.
+- `.env.local` (git-ignored) holds `MMA_STORE=sqlite` for the app. Next reads it at start-up only, so restart the server after changing it.
 - Client mirror: localStorage `trachtenberg_studio_v1`, versioned, migrated on read.
 - **`GET /api/state`** returns the learner state (404 if no file; migrates v1 on read and writes it back once; 422 if the schema is unknown).
 - **`PUT /api/state`** validates with `validateLearnerState` (400 bad JSON, 422 bad shape), then persists through `onSessionPersist`.
@@ -105,7 +115,7 @@ Mastery gate: `isMastered` = at least 20 recorded drills in the skill's `last20`
 ## 8. Assignments
 - **Feature:** a learner-facing homework cycle. Generate an assignment at the current level, print or download it, complete it on paper, type the answers and optionally upload a photo or PDF, then get graded. The teacher writes notes per wrong item. Report tracks the results.
 - **Level rule:** `assignmentLevel` is the highest unlocked stage. `assignmentSkills` takes the unlocked skills at that stage plus unlocked skills linked to open error tags. The panel shows both.
-- **Answer-hiding rule:** the learner sheet (`learnerSheet` in `src/lib/assignmentView.ts`) has prompts only. The on-screen sheet and the print view never render an answer. Expected answers and per-item results appear only in the submit response, or after a submission exists. The PDF answer key is added only when the "Include teacher answer key" toggle is on (default off). `GET /api/assignments` still returns item answers to the client, because the PDF key needs them. The app is local and single-user, so this is a known limit.
+- **Answer-hiding rule:** the learner sheet (`learnerSheet` in `src/lib/assignmentView.ts`) has prompts only. The on-screen sheet and the print view never render an answer. Expected answers and per-item results appear only in the submit response, or after a submission exists. `GET /api/assignments` removes item answers (`publicAssignment` in `src/lib/assignmentHttp.ts`). The admin answer key is `GET /api/assignments/[id]/key` (admin only). The PDF answer key is added only when the "Include teacher answer key" toggle is on (default off). That toggle builds the PDF from the list data, which no longer has answers, so the key may print empty. Not verified in a browser.
 - **Files:**
   - Pure: `src/lib/assignments.ts` (build and grade), `src/lib/assignmentTypes.ts`, `src/lib/assignmentView.ts` (learner sheet, PDF mapping, percent series, review count, error labels).
   - Server: `src/lib/assignmentStore.ts` (JSON file, serialized writes), `src/lib/assignmentUpload.ts` (uploads), `src/lib/assignmentHttp.ts` (errors, parsing, public shape).
@@ -128,7 +138,16 @@ Mastery gate: `isMastered` = at least 20 recorded drills in the skill's `last20`
 - **Default tab:** Learn, opened at the module for the learner's stage. The stage is the highest unlocked skill's stage (same rule as `assignmentLevel`, inlined in `page.tsx` because `assignments.ts` imports `node:crypto`).
 - **Forms:** `SignUpForm.tsx` and `SignInForm.tsx` use `src/lib/profileForm.ts` for immediate checks. The server's `fields` map is shown next to each input and wins. `ProfileFields.tsx` is shared with Settings.
 - **Settings:** `src/components/settings/SettingsPanel.tsx` PATCHes `/api/auth/me` with `{ name, profile }`. Email and role are read-only.
-- **Storage:** accounts are in `data/users.json` and sessions in `data/sessions.json` (see `data/README.md`).
+- **Storage:** JSON mode keeps accounts in `data/users.json` and sessions in `data/sessions.json`. SQLite mode keeps them in the `users`, `sessions` and `user_identities` tables (see `data/README.md`).
+- **Approved admins:** `ADMIN_EMAILS` (comma-separated) makes a matching sign-up an approved admin. When it is empty, the first account is the admin. Other sign-ups are `learner` and `pending` until an admin approves them (Approvals view, `PATCH /api/admin/users/[id]`).
+
+### Social sign-in (Google, GitHub)
+- **Providers:** Google (OpenID Connect, scope `openid email profile`) and GitHub (`read:user user:email`). Both use PKCE (S256). Apple, Microsoft and Discord are placeholders only.
+- **Routes:** `GET /api/auth/oauth/status` (enabled flags, no secrets), `GET /api/auth/oauth/[provider]/start` (sets the `mma_oauth` cookie, 10 minutes, HMAC-signed with `OAUTH_STATE_SECRET`) and `GET /api/auth/oauth/[provider]/callback` (checks state in constant time, exchanges the code, reads the profile, signs in, then redirects to `/`).
+- **Config:** `src/lib/auth/oauthConfig.ts` reads only environment variables. A provider is enabled only when both its id and secret are set. `src/lib/auth/oauthProviders.ts` holds the endpoints and profile reads.
+- **Account rules** (`signInWithIdentity` in `src/lib/auth/userStore.ts`): match by provider identity first. Never by email: a matching email returns email_in_use. A new social account is `learner` and `pending`, or `admin` and approved if it is the first account. The demo domain is refused. Errors redirect to `/?auth_error=<code>` (`pending`, `rejected`, `unverified`, `denied`, `state`, `email_in_use`, `demo`, `failed`); `SignInForm` shows them through `oauthErrorMessage` in `SocialButtons.tsx`.
+- **Passwords:** social-only accounts (`socialOnly`) get a random 64-byte hash nobody holds. Email/password sign-in returns 403 "Sign in with Google or GitHub" for them.
+- **Storage:** JSON mode keeps `identities` and `socialOnly` on each user. SQLite migration `005_social_sign_in.sql` adds `users.social_only` and table `user_identities` (`PRIMARY KEY (provider, provider_user_id)`).
 
 ## 10. Level rules, badges and banners
 
@@ -153,10 +172,29 @@ Mastery gate: `isMastered` = at least 20 recorded drills in the skill's `last20`
 
 **Gate reasons look like:** `x3: 17 of 20 recent drills correct (needs 90%)`, `3 drills short of 20 attempts for x3`, `mod-9 check rate 60% (needs 80%)`, `2 open errors in Stage 2 (max 0)`.
 
-**Who edits:** an admin, by `PUT /api/rules` with the full `RulesConfig` body. There is no admin UI yet. Rules are global, not per user.
+**Who edits:** an admin, in the Admin tab's Rules view (`src/components/admin/RulesView.tsx`), which sends the full `RulesConfig` to `PUT /api/rules`. Rules are global, not per user.
 
 **Scope of the gate:** the reducer checks the skill being advanced from, plus stage-wide mod-9 and error aggregates. `canAdvance` on a whole stage (used for the Practice banner) also re-checks every unlocked skill in that stage.
 
 **Badges (8):** Stage 1–5 complete, Mod-9 habit (≥80% over 20 eligible drills; approximated from lifetime counts), Speed (median under 8 s over the last 10), Zero-hint streak 10. "First drill" and "Comeback" are not included; the limit of 8 was reached.
 
 **Banners:** "Stage N unlocked" (newest unlock starts a stage), "Keep going" (remaining skills in the current stage), "Gate: what is missing" (first reason), decay alerts from `decayAlerts`. Dismissals last for the page session only.
+
+## 11. Demo access
+
+- **Per visitor.** `POST /api/auth/demo` creates one learner account per visit (`demo-<hex>@demo.mental-math.local`, `isDemo: true`, group `demo`) and seeds its data from `demoSeedState`. Demo accounts cannot sign in with a password. Each new demo start (`startDemoVisitor` in `src/lib/demoStore.ts`) removes demo accounts older than 24 hours and the oldest ones beyond 200, with their sessions and data.
+- **Switches.** `data/demo-access.json` (`src/lib/demoAccess.ts`, `src/lib/demoAccessStore.ts`) holds `{ schemaVersion: 1, sections: { learn, practice, assignments, report, settings } }`. Defaults: learn and practice on, the rest off. A missing file means the defaults, for both the admin view and the guard (so learn and practice stay open). An unreadable or invalid file closes every demo section for the guard (`demoSectionOpen` returns false).
+- **Enforcement.** `requireSection(request, section)` in `src/lib/auth/guard.ts` passes learners and admins, and returns 403 `{ error: "Available after you sign up to the app", section }` for a demo account whose switch is off.
+
+| Section | Gated routes |
+|---|---|
+| learn | none (client-side content) |
+| practice | `GET`/`PUT /api/state`, `POST /api/report` with `kind: "drill"` |
+| assignments | `/api/assignments` and its `submissions` and `file` sub-routes |
+| report | `GET /api/report`, `POST /api/report` with `kind: "quiz"` |
+| settings | `PATCH /api/auth/me` |
+
+Not gated: `GET /api/auth/me`, `GET /api/rules`, `GET /api/path`, `/api/messages`, `GET /api/demo-access`. Admin routes already reject demo accounts because their role is learner.
+
+- **Admin.** `GET`/`PUT /api/admin/demo-access` (admin only, 256 KB cap, strict validation, atomic write). The Admin tab's "Demo access" view (`src/components/admin/DemoAccessView.tsx`) edits the switches.
+- **Client.** The signed-in demo reads `GET /api/demo-access`. Sections that are off are greyed (`aria-disabled="true"`, a lock icon, and the text "Available after you sign up to the app" in the panel) and are not mounted. Learners and admins see no greying.

@@ -19,3 +19,6 @@ data/users/
 data/backups/
 data/*.sqlite
 data/*.sqlite-*
+
+# Local environment (MMA_STORE etc.). Next.js reads .env.local at start-up.
+.env*.local

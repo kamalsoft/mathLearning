@@ -25,18 +25,18 @@ export default function ProgressChart({ series }: { series: WeekPoint[] }) {
         <desc id={descId}>Accuracy by ISO week, from {series[0].label} to {last.label}. Latest {pct(last.accuracy)}.</desc>
         {[0, 0.5, 1].map((v) => (
           <g key={v}>
-            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} stroke="rgba(255,255,255,0.1)" />
-            <text x={PAD.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" fill="#94a3b8">{pct(v)}</text>
+            <line x1={PAD.l} x2={W - PAD.r} y1={y(v)} y2={y(v)} style={{ stroke: "var(--border)" }} />
+            <text x={PAD.l - 8} y={y(v) + 4} textAnchor="end" fontSize="12" style={{ fill: "var(--muted)" }}>{pct(v)}</text>
           </g>
         ))}
-        <polyline points={points} fill="none" stroke="#38bdf8" strokeWidth="2" />
+        <polyline points={points} fill="none" style={{ stroke: "var(--focus)" }} strokeWidth="2" />
         {series.map((p, i) => (
-          <circle key={p.label} cx={x(i)} cy={y(p.accuracy)} r="4" fill="#38bdf8">
+          <circle key={p.label} cx={x(i)} cy={y(p.accuracy)} r="4" style={{ fill: "var(--focus)" }}>
             <title>{`${p.label}: ${pct(p.accuracy)} accuracy, median ${secs(p.medianSec)}`}</title>
           </circle>
         ))}
         {series.map((p, i) => (
-          <text key={p.label} x={x(i)} y={H - 12} textAnchor="middle" fontSize="11" fill="#94a3b8">{p.label}</text>
+          <text key={p.label} x={x(i)} y={H - 12} textAnchor="middle" fontSize="11" style={{ fill: "var(--muted)" }}>{p.label}</text>
         ))}
       </svg>
       <table className="w-full max-w-2xl text-left text-sm">

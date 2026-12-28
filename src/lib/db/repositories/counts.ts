@@ -11,7 +11,8 @@ export function tableCounts(db: Db): Record<string, number> {
     UNION ALL SELECT 'submissions', COUNT(*) FROM submissions
     UNION ALL SELECT 'messages', COUNT(*) FROM messages
     UNION ALL SELECT 'message_reads', COUNT(*) FROM message_reads
-    UNION ALL SELECT 'groups', COUNT(*) FROM groups`).all() as { t: string; n: number }[];
+    UNION ALL SELECT 'groups', COUNT(*) FROM groups
+    UNION ALL SELECT 'user_identities', COUNT(*) FROM user_identities`).all() as { t: string; n: number }[];
   return Object.fromEntries(rows.map((r) => [r.t, r.n]));
 }
 

@@ -1,16 +1,17 @@
 // Accounts. Only this module and its siblings in repositories/ run SQL. Column lists are explicit; password_hash is read here only.
 import type { Db } from "../connection";
 import type { Profile, Role, User, UserStatus } from "../../auth/userStore";
+import type { OAuthProvider } from "../../auth/oauthConfig";
 
-interface Row {
-  id: string; email: string; name: string; password_hash: string; role: Role; status: UserStatus;
+interface PublicRow {
+  id: string; email: string; name: string; role: Role; status: UserStatus;
   group_name: string | null; is_demo: number; age_band: Profile["ageBand"]; study_level: Profile["studyLevel"];
   goal: string; daily_minutes: number; timezone: string; reminders: number; created_at: string; last_sign_in_at: string | null;
 }
+interface Row extends PublicRow { password_hash: string; social_only: number }
 
-const COLS = "id, email, name, password_hash, role, status, group_name, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, last_sign_in_at";
-
-type PublicRow = Omit<Row, "password_hash">;
+const PUBLIC_COLS = "id, email, name, role, status, group_name, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, last_sign_in_at";
+const COLS = `${PUBLIC_COLS}, password_hash, social_only`;
 
 const toPublicUser = (r: PublicRow): Omit<User, "passwordHash"> => ({
   id: r.id, email: r.email, name: r.name, role: r.role, status: r.status,
@@ -21,14 +22,14 @@ const toPublicUser = (r: PublicRow): Omit<User, "passwordHash"> => ({
   },
 });
 
-const toUser = (r: Row): User => ({ ...toPublicUser(r), passwordHash: r.password_hash });
+// socialOnly is present only when true, so ordinary accounts keep the same shape as before.
+const toUser = (r: Row): User => ({ ...toPublicUser(r), passwordHash: r.password_hash, ...(r.social_only === 1 ? { socialOnly: true } : {}) });
 
 export function listUsers(db: Db): User[] {
   return (db.prepare(`SELECT ${COLS} FROM users ORDER BY rowid`).all() as Row[]).map(toUser);
 }
 
 // Admin list: no password_hash column is read at all.
-const PUBLIC_COLS = "id, email, name, role, status, group_name, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, last_sign_in_at";
 export function listUserRows(db: Db): Omit<User, "passwordHash">[] {
   return (db.prepare(`SELECT ${PUBLIC_COLS} FROM users ORDER BY rowid`).all() as PublicRow[]).map(toPublicUser);
 }
@@ -43,6 +44,27 @@ export function findUserById(db: Db, id: string): User | undefined {
   return r && toUser(r);
 }
 
+// Subquery, not a join: the column names "id" would be ambiguous with user_identities joined in.
+export function findUserByIdentity(db: Db, provider: OAuthProvider, providerUserId: string): User | undefined {
+  const r = db.prepare(`SELECT ${COLS} FROM users WHERE id = (SELECT user_id FROM user_identities WHERE provider = ? AND provider_user_id = ?)`)
+    .get(provider, providerUserId) as Row | undefined;
+  return r && toUser(r);
+}
+
+// Re-linking the same identity to the same user is a no-op.
+export function insertIdentity(db: Db, provider: OAuthProvider, providerUserId: string, userId: string): void {
+  db.prepare("INSERT OR IGNORE INTO user_identities (provider, provider_user_id, user_id) VALUES (?, ?, ?)").run(provider, providerUserId, userId);
+}
+
+// Plain INSERT for the importer: a CHECK violation or an identity owned by another user throws, so it becomes a reject.
+export function insertIdentityStrict(db: Db, provider: OAuthProvider, providerUserId: string, userId: string): void {
+  db.prepare("INSERT INTO user_identities (provider, provider_user_id, user_id) VALUES (?, ?, ?)").run(provider, providerUserId, userId);
+}
+
+export function countAdmins(db: Db): number {
+  return (db.prepare("SELECT count(*) AS n FROM users WHERE role = ?").get("admin") as { n: number }).n;
+}
+
 export function countUsers(db: Db): number {
   return (db.prepare("SELECT count(*) AS n FROM users").get() as { n: number }).n;
 }
@@ -50,11 +72,11 @@ export function countUsers(db: Db): number {
 export function insertUser(db: Db, u: User): void {
   db.transaction(() => {
     if (u.group) db.prepare("INSERT OR IGNORE INTO groups (name) VALUES (?)").run(u.group);
-    db.prepare(`INSERT INTO users (${COLS}) VALUES (@id, @email, @name, @password_hash, @role, @status, @group_name, @is_demo, @age_band, @study_level, @goal, @daily_minutes, @timezone, @reminders, @created_at, @last_sign_in_at)`).run({
+    db.prepare(`INSERT INTO users (${COLS}) VALUES (@id, @email, @name, @role, @status, @group_name, @is_demo, @age_band, @study_level, @goal, @daily_minutes, @timezone, @reminders, @created_at, @last_sign_in_at, @password_hash, @social_only)`).run({
       id: u.id, email: u.email, name: u.name, password_hash: u.passwordHash, role: u.role, status: u.status ?? "approved",
       group_name: u.group ?? null, is_demo: u.isDemo ? 1 : 0, age_band: u.profile.ageBand, study_level: u.profile.studyLevel,
       goal: u.profile.goal, daily_minutes: u.profile.dailyMinutes, timezone: u.profile.timezone, reminders: u.profile.reminders ? 1 : 0,
-      created_at: u.createdAt, last_sign_in_at: u.lastSignInAt ?? null,
+      created_at: u.createdAt, last_sign_in_at: u.lastSignInAt ?? null, social_only: u.socialOnly ? 1 : 0,
     });
   })();
 }
@@ -77,4 +99,10 @@ export function updateAccess(db: Db, u: Pick<User, "id" | "role" | "status" | "g
 
 export function setLastSignIn(db: Db, id: string, at: string): void {
   db.prepare("UPDATE users SET last_sign_in_at = ? WHERE id = ?").run(at, id);
+}
+
+// Removes demo accounts only (the is_demo guard). Their sessions, learner rows and assignments cascade with them.
+export function deleteDemoUsers(db: Db, ids: string[]): void {
+  const stmt = db.prepare("DELETE FROM users WHERE id = ? AND is_demo = 1");
+  for (const id of ids) stmt.run(id);
 }

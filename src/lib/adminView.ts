@@ -76,6 +76,7 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string;
+  isDemo?: boolean;
   role: "admin" | "learner";
   status: "pending" | "approved" | "rejected";
   group: string | null;

@@ -59,25 +59,21 @@ describe("demo seed", () => {
 });
 
 describe("demo account", () => {
-  it("POST /api/auth/demo creates the user, sets a session cookie and resets data to the same seed twice", async () => {
+  it("POST /api/auth/demo creates a new learner per visitor, sets the session cookie and seeds its data", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(FIXED);
     try {
       const first = await demo();
       expect(first.status).toBe(200);
       const body = await first.json();
-      expect(body.user).toMatchObject({ email: "demo@mental-math.local", role: "learner", status: "approved", isDemo: true, group: "demo" });
+      expect(body.user).toMatchObject({ role: "learner", status: "approved", isDemo: true, group: "demo" });
+      expect(body.user.email).toMatch(/^demo-[0-9a-f]{16}@demo\.mental-math\.local$/);
       expect(first.headers.get("set-cookie")).toContain("mma_session=");
-      const stateFile = userFiles(userDataDir(body.user.id)).state;
-      const once = readJson(stateFile);
+      expect(readJson(userFiles(userDataDir(body.user.id)).state)).toEqual(demoSeedState(FIXED));
 
-      // A learner changes the demo data, then the next newcomer resets it.
-      fs.writeFileSync(stateFile, JSON.stringify({ ...(once as object), zeroHintStreak: 99 }));
-      await demo();
-      const twice = readJson(stateFile);
-      expect(twice).toEqual(once);
-      expect(twice).toEqual(demoSeedState(FIXED));
-      expect(loadUsers().filter((u) => u.isDemo)).toHaveLength(1);
+      const second = await (await demo()).json();
+      expect(second.user.id).not.toBe(body.user.id);
+      expect(loadUsers().filter((u) => u.isDemo)).toHaveLength(2);
     } finally {
       vi.useRealTimers();
     }
@@ -90,9 +86,9 @@ describe("demo account", () => {
     expect(readJson<{ attempts: unknown[] }>(files.attempts)?.attempts).toHaveLength(2);
   });
 
-  it("password sign-in to the demo email is blocked with 403 'Use Try the demo'", async () => {
-    await demo();
-    const res = await signin(reqJson("/api/auth/signin", "POST", { email: "demo@mental-math.local", password: PASSWORD }));
+  it("password sign-in to a demo email is blocked with 403 'Use Try the demo'", async () => {
+    const body = await (await demo()).json();
+    const res = await signin(reqJson("/api/auth/signin", "POST", { email: body.user.email, password: PASSWORD }));
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "Use Try the demo" });
   });

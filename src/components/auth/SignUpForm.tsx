@@ -4,12 +4,14 @@ import { useId, useState, type FormEvent } from "react";
 import { profileDefaults, validateProfileForm, type ProfileFormValues } from "@/lib/profileForm";
 import { Field, FormStatus } from "./Field";
 import ProfileFields from "./ProfileFields";
+import AuthShell from "./AuthShell";
+import SocialButtons, { type SocialProvider } from "./SocialButtons";
 
 function browserTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 }
 
-export default function SignUpForm({ onSuccess, onSignIn }: { onSuccess: () => void; onSignIn: () => void }) {
+export default function SignUpForm({ onSuccess, onSignIn, onSocial }: { onSuccess: () => void; onSignIn: () => void; onSocial?: (provider: SocialProvider) => void }) {
   const uid = useId();
   const [values, setValues] = useState<ProfileFormValues>(() => profileDefaults(browserTimezone()));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -51,50 +53,55 @@ export default function SignUpForm({ onSuccess, onSignIn }: { onSuccess: () => v
 
   if (pendingName !== null) {
     return (
-      <div className="mx-auto max-w-md space-y-6">
-        <FormStatus message={`Thanks, ${pendingName}. Your account is waiting for approval from the administrator. You can sign in once it is approved.`} tone="ok" />
-        <button type="button" className="btn btn-primary min-h-10 px-5" onClick={onSuccess}>Back to home</button>
-      </div>
+      <AuthShell>
+        <div className="mx-auto max-w-md space-y-6">
+          <FormStatus message={`Thanks, ${pendingName}. Your access request is waiting for review by the administrator. You can sign in once it is accepted.`} tone="ok" />
+          <button type="button" className="btn btn-primary min-h-10 px-5" onClick={onSuccess}>Back to home</button>
+        </div>
+      </AuthShell>
     );
   }
 
   const passwordId = `${uid}-password`;
   return (
-    <form onSubmit={submit} noValidate className="space-y-6" aria-labelledby={`${uid}-title`}>
-      <div>
-        <h2 id={`${uid}-title`} className="text-xl font-semibold">Create your account</h2>
-      </div>
-      <FormStatus message={formError} tone="error" />
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field id={`${uid}-name`} label="Name" error={errors.name}>
-          {(a) => <input {...a} autoComplete="name" className="field w-full" value={values.name} disabled={busy} onChange={(e) => patch({ name: e.target.value })} />}
-        </Field>
-        <Field id={`${uid}-email`} label="Email" error={errors.email}>
-          {(a) => <input {...a} type="email" autoComplete="email" className="field w-full" value={values.email} disabled={busy} onChange={(e) => patch({ email: e.target.value })} />}
-        </Field>
-        <div className="sm:col-span-2">
-          <Field id={passwordId} label="Password" hint={`At least 10 characters. Use a phrase you will remember.`} error={errors.password}>
-            {(a) => (
-              <div className="flex gap-2">
-                <input {...a} type={showPassword ? "text" : "password"} autoComplete="new-password" className="field min-w-0 flex-1"
-                  value={values.password} disabled={busy} onChange={(e) => patch({ password: e.target.value })} />
-                <button type="button" className="btn shrink-0" aria-controls={passwordId} aria-pressed={showPassword}
-                  onClick={() => setShowPassword((s) => !s)}>
-                  {showPassword ? "Hide password" : "Show password"}
-                </button>
-              </div>
-            )}
-          </Field>
+    <AuthShell>
+      <form onSubmit={submit} noValidate className="space-y-6" aria-labelledby={`${uid}-title`}>
+        <div>
+          <h2 id={`${uid}-title`} className="text-xl font-semibold">Create your account</h2>
         </div>
-      </div>
+        <FormStatus message={formError} tone="error" />
+        <SocialButtons onSocial={onSocial} />
 
-      <ProfileFields values={values} errors={errors} onChange={patch} disabled={busy} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id={`${uid}-name`} label="Name" error={errors.name}>
+            {(a) => <input {...a} autoComplete="name" className="field w-full" value={values.name} disabled={busy} onChange={(e) => patch({ name: e.target.value })} />}
+          </Field>
+          <Field id={`${uid}-email`} label="Email" error={errors.email}>
+            {(a) => <input {...a} type="email" autoComplete="email" className="field w-full" value={values.email} disabled={busy} onChange={(e) => patch({ email: e.target.value })} />}
+          </Field>
+          <div className="sm:col-span-2">
+            <Field id={passwordId} label="Password" hint={`At least 10 characters. Use a phrase you will remember.`} error={errors.password}>
+              {(a) => (
+                <div className="flex gap-2">
+                  <input {...a} type={showPassword ? "text" : "password"} autoComplete="new-password" className="field min-w-0 flex-1"
+                    value={values.password} disabled={busy} onChange={(e) => patch({ password: e.target.value })} />
+                  <button type="button" className="btn shrink-0" aria-controls={passwordId} aria-pressed={showPassword}
+                    onClick={() => setShowPassword((s) => !s)}>
+                    {showPassword ? "Hide password" : "Show password"}
+                  </button>
+                </div>
+              )}
+            </Field>
+          </div>
+        </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" className="btn min-h-10" onClick={onSignIn}>Already have an account? Sign in</button>
-        <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
-      </div>
-    </form>
+        <ProfileFields values={values} errors={errors} onChange={patch} disabled={busy} />
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className="btn min-h-10" onClick={onSignIn}>Already have an account? Sign in</button>
+          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
+        </div>
+      </form>
+    </AuthShell>
   );
 }

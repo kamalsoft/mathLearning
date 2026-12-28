@@ -3,7 +3,7 @@ import type { LearnerState } from "@/core/types";
 import { StateFileError } from "@/lib/atomicJson";
 import { migrateState } from "@/lib/migrate";
 import { readJsonBody, validateLearnerState } from "@/lib/validateState";
-import { requireUser } from "@/lib/auth/guard";
+import { requireSection } from "@/lib/auth/guard";
 import { canAdvance, type RulesConfig } from "@/lib/rules";
 import { loadRules } from "@/lib/rulesStore";
 import { orderFor, stageFor } from "@/lib/skills";
@@ -18,7 +18,7 @@ const UNREADABLE = () => NextResponse.json({ error: "state file unreadable" }, {
 
 // GET migrates older files on read and writes the migrated copy back once.
 export async function GET(request: Request) {
-  const auth = await requireUser(request);
+  const auth = await requireSection(request, "practice");
   if (auth instanceof NextResponse) return auth;
   let raw: unknown;
   try {
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 
 // Last write wins by updatedAt: a PUT older than the stored copy is rejected with 409 so a late request cannot roll progress back.
 export async function PUT(request: Request) {
-  const auth = await requireUser(request);
+  const auth = await requireSection(request, "practice");
   if (auth instanceof NextResponse) return auth;
   const read = await readJsonBody(request);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });

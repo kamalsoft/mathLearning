@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { closeDb } from "../../src/lib/db/connection";
 import { StaleStateError } from "../../src/lib/db/errors";
-import { signUp, findUserByEmail, updateUserByAdmin, ensureDemoUser } from "../../src/lib/auth/userStore";
+import { signUp, findUserByEmail, updateUserByAdmin, createDemoUser } from "../../src/lib/auth/userStore";
 import { createSession, getSessionUser, destroySession } from "../../src/lib/auth/sessions";
 import { isRateLimited, recordFailure, clearFailures } from "../../src/lib/auth/rateLimit";
 import { persistLearnerState, readStoredState, readAttempts, appendAttempt, appendSessionLog } from "../../src/lib/userDataStore";
@@ -114,8 +114,8 @@ describe("MMA_STORE=sqlite", () => {
   });
 
   it("resets the demo account to its seed", async () => {
-    const demo = await ensureDemoUser();
-    expect(demo).toMatchObject({ isDemo: true, status: "approved", group: "demo" });
+    const { user: demo } = await createDemoUser(new Date("2026-06-01T00:00:00Z"));
+    expect(demo).toMatchObject({ isDemo: true, status: "approved", group: "demo", role: "learner" });
     resetDemoData(userDataDir(demo.id), new Date("2026-06-01T00:00:00Z"));
     expect(readStoredState(userDataDir(demo.id))).toMatchObject({ schemaVersion: 2 });
     expect(readAttempts(userDataDir(demo.id))).toHaveLength(2);

@@ -6,6 +6,7 @@ import LearnersView from "./LearnersView";
 import RulesView from "./RulesView";
 import PathView from "./PathView";
 import MessagesView from "./MessagesView";
+import DemoAccessView from "./DemoAccessView";
 
 const VIEWS = [
   { id: "approvals", label: "Approvals" },
@@ -13,6 +14,7 @@ const VIEWS = [
   { id: "rules", label: "Rules" },
   { id: "path", label: "Learning path" },
   { id: "messages", label: "Messages" },
+  { id: "demo", label: "Demo access" },
 ] as const;
 type ViewId = (typeof VIEWS)[number]["id"];
 
@@ -40,6 +42,7 @@ export default function AdminPanel() {
         {view === "rules" && <RulesView />}
         {view === "path" && <PathView />}
         {view === "messages" && <MessagesView />}
+        {view === "demo" && <DemoAccessView />}
       </div>
     </section>
   );

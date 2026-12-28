@@ -1,14 +1,27 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { Field, FormStatus } from "./Field";
+import AuthShell from "./AuthShell";
+import SocialButtons, { oauthErrorMessage, type SocialProvider } from "./SocialButtons";
 
-export default function SignInForm({ onSuccess, onSignUp }: { onSuccess: () => void; onSignUp: () => void }) {
+export default function SignInForm({ onSuccess, onSignUp, onSocial }: { onSuccess: () => void; onSignUp: () => void; onSocial?: (provider: SocialProvider) => void }) {
   const uid = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [authNote, setAuthNote] = useState<string | null>(null);
+
+  // The OAuth callback returns here with ?auth_error=<code>. Show it once, then drop it from the address bar.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const code = url.searchParams.get("auth_error");
+    if (!code) return;
+    setAuthNote(oauthErrorMessage(code));
+    url.searchParams.delete("auth_error");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }, []);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,22 +48,25 @@ export default function SignInForm({ onSuccess, onSignUp }: { onSuccess: () => v
   }
 
   return (
-    <form onSubmit={submit} noValidate className="mx-auto max-w-md space-y-6" aria-labelledby={`${uid}-title`}>
-      <div>
-        <h2 id={`${uid}-title`} className="text-xl font-semibold">Sign in</h2>
-        <p className="text-sm text-slate-400">Welcome back. Your progress is saved to your account.</p>
-      </div>
-      <FormStatus message={error} tone="error" />
-      <Field id={`${uid}-email`} label="Email">
-        {(a) => <input {...a} type="email" autoComplete="email" className="field w-full" value={email} disabled={busy} onChange={(e) => setEmail(e.target.value)} />}
-      </Field>
-      <Field id={`${uid}-password`} label="Password">
-        {(a) => <input {...a} type="password" autoComplete="current-password" className="field w-full" value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />}
-      </Field>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button type="button" className="btn min-h-10" onClick={onSignUp}>New here? Sign up</button>
-        <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-      </div>
-    </form>
+    <AuthShell>
+      <form onSubmit={submit} noValidate className="mx-auto max-w-md space-y-6" aria-labelledby={`${uid}-title`}>
+        <div>
+          <h2 id={`${uid}-title`} className="text-xl font-semibold">Sign in</h2>
+          <p className="text-sm text-slate-300">Welcome back. Your progress is saved to your account.</p>
+        </div>
+        <FormStatus message={error ?? authNote} tone="error" />
+        <SocialButtons onSocial={onSocial} />
+        <Field id={`${uid}-email`} label="Email">
+          {(a) => <input {...a} type="email" autoComplete="email" className="field w-full" value={email} disabled={busy} onChange={(e) => setEmail(e.target.value)} />}
+        </Field>
+        <Field id={`${uid}-password`} label="Password">
+          {(a) => <input {...a} type="password" autoComplete="current-password" className="field w-full" value={password} disabled={busy} onChange={(e) => setPassword(e.target.value)} />}
+        </Field>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className="btn min-h-10" onClick={onSignUp}>New here? Sign up</button>
+          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        </div>
+      </form>
+    </AuthShell>
   );
 }

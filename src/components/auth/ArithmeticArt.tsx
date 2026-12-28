@@ -12,7 +12,7 @@ export function ArithmeticArt() {
         </linearGradient>
       </defs>
 
-      <text x="150" y="36" textAnchor="middle" fill="#cbd5e1" fontSize="13" fontFamily="system-ui, sans-serif">
+      <text x="150" y="36" textAnchor="middle" style={{ fill: "var(--text-2)" }} fontSize="13" fontFamily="system-ui, sans-serif">
         read right to left
       </text>
       <path className="landing-art-arrow" d="M 254 58 L 50 58" />
@@ -43,13 +43,13 @@ export function ArithmeticArt() {
         );
       })}
 
-      <text x="50" y="164" textAnchor="middle" fill="#fcd34d" fontSize="12" fontFamily="system-ui, sans-serif">
+      <text x="50" y="164" textAnchor="middle" style={{ fill: "var(--zero)" }} fontSize="12" fontFamily="system-ui, sans-serif">
         leading 0
       </text>
-      <text x="200" y="164" textAnchor="middle" fill="#cbd5e1" fontSize="12" fontFamily="system-ui, sans-serif">
+      <text x="200" y="164" textAnchor="middle" style={{ fill: "var(--text-2)" }} fontSize="12" fontFamily="system-ui, sans-serif">
         every digit has a neighbour
       </text>
-      <text x="150" y="196" textAnchor="middle" fill="#94a3b8" fontSize="12" fontFamily="system-ui, sans-serif">
+      <text x="150" y="196" textAnchor="middle" style={{ fill: "var(--muted)" }} fontSize="12" fontFamily="system-ui, sans-serif">
         413 becomes 0413
       </text>
     </svg>
