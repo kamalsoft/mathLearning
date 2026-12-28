@@ -14,7 +14,7 @@ import { createDemoUser } from "./auth/userStore";
 import type { PublicUser } from "./auth/userStore";
 import { removeSessionsForUsers } from "./auth/sessions";
 
-export function resetDemoData(userDir: string, now: Date): void {
+export function resetDemoData(userDir: string, now: Date, userId: string): void {
   if (sqliteStore()) {
     const db = getDb();
     const uid = userIdFromDir(userDir);
@@ -24,7 +24,7 @@ export function resetDemoData(userDir: string, now: Date): void {
       clearAttempts(db, uid);
       clearLearnerState(db, uid);
       saveLearnerState(db, uid, demoSeedState(now));
-      for (const a of demoSeedAttempts(now)) insertAttempt(db, uid, a);
+      for (const a of demoSeedAttempts(now, userId)) insertAttempt(db, uid, a);
     })();
     sweepUploads();
     return;
@@ -38,7 +38,7 @@ export function resetDemoData(userDir: string, now: Date): void {
     /* corrupt store is overwritten below */
   }
   writeJsonAtomic(files.state, demoSeedState(now));
-  writeJsonAtomic(files.attempts, { schemaVersion: 1, attempts: demoSeedAttempts(now) });
+  writeJsonAtomic(files.attempts, { schemaVersion: 1, attempts: demoSeedAttempts(now, userId) });
   writeJsonAtomic(files.sessionLog, { schemaVersion: 1, sessions: [] });
   writeJsonAtomic(files.assignments, { schemaVersion: 1, assignments: [] });
 }
@@ -50,7 +50,7 @@ export async function startDemoVisitor(now: Date): Promise<PublicUser> {
   // SQLite rows cascade with their user row; JSON folders and upload files are removed here.
   if (sqliteStore()) sweepUploads();
   else for (const id of removed) deleteJsonDemoData(userDataDir(id));
-  resetDemoData(userDataDir(user.id), now);
+  resetDemoData(userDataDir(user.id), now, user.id);
   return user;
 }
 

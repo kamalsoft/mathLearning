@@ -8,7 +8,7 @@ Some of these files are still changing (approvals, demo, path, messages). Fields
 designed in; re-check once those land (see §9).
 
 Single database file: `data/mma.sqlite` (plus `-wal`, `-shm`). Git-ignored. Contains password hashes.
-Code: `src/lib/db/` (see `docs/architecture.md` §5a). Migrations 001–005 are the files `src/lib/db/migrations/001_init.sql` … `005_social_sign_in.sql`. They are applied on first use of the SQLite store; `data/mma.sqlite` exists in this checkout. Migration 005 is not described in §1 below; see `docs/architecture.md` §9 and `data/README.md`.
+Code: `src/lib/db/` (see `docs/architecture.md` §5a). Migrations 001–006 are the files `src/lib/db/migrations/001_init.sql` … `006_user_theme.sql`. They are applied on first use of the SQLite store; `data/mma.sqlite` exists in this checkout. Migrations 005 and 006 are not described in §1 below; see `docs/architecture.md` §9 and `data/README.md`.
 
 ### Decisions applied (recorded defaults; SQLite is the current storage decision)
 - D1 `better-sqlite3` 12.11.1 (native build OK on this Mac, SQLite 3.53.2). No `node:sqlite` fallback was needed.
@@ -70,8 +70,8 @@ CREATE TABLE users (
   created_at      TEXT NOT NULL,
   last_sign_in_at TEXT
 );
--- at most one demo account
-CREATE UNIQUE INDEX users_one_demo ON users(is_demo) WHERE is_demo = 1;
+-- demo accounts: plain index for the 24-hour cleanup (001 had a UNIQUE index here, dropped by 006)
+CREATE INDEX users_demo_created ON users(is_demo, created_at) WHERE is_demo = 1;
 -- pending-approval list
 CREATE INDEX users_status_created ON users(status, created_at);
 CREATE INDEX users_group ON users(group_name);
@@ -431,7 +431,7 @@ Runner: `schema_migrations` tracks applied versions. At boot, if any migration i
    Then open the copy and run `PRAGMA quick_check`; fail the boot if it is not `ok`.
 3. Apply each pending migration in its own `BEGIN IMMEDIATE` … `COMMIT`, with an insert into `schema_migrations`.
 
-Order: `001_init` → `002_rules_path` → `003_assignments` → `004_messages` → `005_social_sign_in` (added later; adds `users.social_only` and `user_identities`). Each is additive (no drops).
+Order: `001_init` → `002_rules_path` → `003_assignments` → `004_messages` → `005_social_sign_in` (added later; adds `users.social_only` and `user_identities`) → `006_user_theme` (adds `users.theme`; drops `users_one_demo`, adds `users_demo_created`). 006 is the only migration that drops an index; no table is dropped.
 Later changes: new migration files only; never edit an applied file (checksum check catches it).
 Backups kept: last 14 (decision D6). They contain password hashes: same protection as the live file.
 

@@ -3,6 +3,7 @@ import { DEFAULT_PATH } from "../../src/lib/path";
 import { DEFAULT_RULES } from "../../src/lib/rules";
 import { SKILL_ORDER, SKILL_STAGE } from "../../src/lib/skills";
 import { ERROR_TAGS } from "../../src/lib/db/refData";
+import { DEMO_LIST_SQL } from "../../src/lib/db/repositories/users";
 import { openTempDb, type TempDb } from "../support/tempDb";
 
 let t: TempDb | null = null;
@@ -33,10 +34,17 @@ describe("schema constraints", () => {
     expect(t.db.pragma("foreign_keys", { simple: true })).toBe(1);
   });
 
-  it("allows at most one demo account", () => {
+  it("the demo list query searches users_demo_created instead of scanning users", () => {
+    t = openTempDb();
+    const plan = (t.db.prepare(`EXPLAIN QUERY PLAN ${DEMO_LIST_SQL}`).all() as { detail: string }[]).map((r) => r.detail).join(" | ");
+    expect(plan).toMatch(/SEARCH users USING INDEX users_demo_created/);
+    expect(plan).not.toMatch(/SCAN users/);
+  });
+
+  it("allows many demo accounts (migration 006 replaced the one-demo unique index)", () => {
     t = openTempDb();
     insertUser(t.db, ID(1), "demo@mental-math.local", { is_demo: 1 });
-    expect(() => insertUser(t!.db, ID(2), "other@example.io", { is_demo: 1 })).toThrow(/UNIQUE constraint/);
+    expect(() => insertUser(t!.db, ID(2), "other@example.io", { is_demo: 1 })).not.toThrow();
   });
 
   it("checks session token hashes are 64 lower-case hex characters", () => {

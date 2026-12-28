@@ -3,13 +3,16 @@
 import { useEffect, useState } from "react";
 import { SKILL_LABEL } from "@/lib/skills";
 import { downloadWorksheetPdf } from "@/lib/worksheetPdf";
-import { assignmentWorksheet, learnerSheet, type ClientAssignment, type ClientSubmission } from "@/lib/assignmentView";
+import { learnerSheet, learnerWorksheet, worksheetFromKey, type AnswerKeyData, type ClientAssignment, type ClientSubmission } from "@/lib/assignmentView";
+import { useAuth } from "@/components/auth/AuthProvider";
 import SubmissionPanel from "./SubmissionPanel";
 
 const NEW_COUNT = 12;
 const SEED_SPACE = 4294967296; // the server accepts seeds from 0 to 2^32 - 1
 
 export default function AssignmentsPanel() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const [list, setList] = useState<ClientAssignment[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [includeKey, setIncludeKey] = useState(false);
@@ -56,8 +59,22 @@ export default function AssignmentsPanel() {
     }));
   };
 
-  const downloadPdf = () => {
-    if (selected) void downloadWorksheetPdf(assignmentWorksheet(selected), includeKey, `assignment-${selected.seed}.pdf`);
+  // The key comes only from the admin-only route, so the answer-key PDF is built after that fetch.
+  const downloadPdf = async () => {
+    if (!selected || !sheet) return;
+    setError(null);
+    try {
+      if (includeKey && isAdmin) {
+        const res = await fetch(`/api/assignments/${selected.id}/key`, { cache: "no-store" });
+        if (!res.ok) throw new Error("Could not load the answer key.");
+        const key = (await res.json()) as AnswerKeyData;
+        await downloadWorksheetPdf(worksheetFromKey(key, selected.seed), true, `assignment-${selected.seed}-key.pdf`);
+      } else {
+        await downloadWorksheetPdf(learnerWorksheet(sheet), false, `assignment-${selected.seed}.pdf`);
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not create the PDF.");
+    }
   };
 
   return (
@@ -103,10 +120,11 @@ export default function AssignmentsPanel() {
               {selected.skills.length > 0 ? `(${selected.skills.map((s) => SKILL_LABEL[s]).join(", ")}).` : "."}</p>
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" className="btn min-h-10" onClick={() => window.print()}>Print</button>
-              <button type="button" className="btn min-h-10" onClick={downloadPdf}>Download PDF</button>
+              <button type="button" className="btn min-h-10" onClick={() => void downloadPdf()}>Download PDF</button>
               <label className="flex min-h-10 items-center gap-2 text-sm">
-                <input type="checkbox" checked={includeKey} onChange={(e) => setIncludeKey(e.target.checked)} className="size-4" />
+                <input type="checkbox" checked={includeKey && isAdmin} disabled={!isAdmin} onChange={(e) => setIncludeKey(e.target.checked)} className="size-4 disabled:opacity-50" />
                 Include teacher answer key in the PDF
+                {!isAdmin && <span className="text-xs text-slate-400">Answer key is for the administrator.</span>}
               </label>
             </div>
           </div>

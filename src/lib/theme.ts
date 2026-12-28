@@ -1,12 +1,16 @@
-// Theme choice helpers. The choice lives in localStorage only (not on the account).
+// Theme choice helpers. The account stores the choice (users.theme); localStorage keeps a copy for the pre-paint script.
 // layout.tsx carries a copy of this logic as an inline script so the theme applies before first paint.
 export type ThemeChoice = "light" | "dark" | "system";
 export type EffectiveTheme = "light" | "dark";
 
 export const THEME_KEY = "mma_theme";
 
+export function isThemeChoice(value: unknown): value is ThemeChoice {
+  return value === "light" || value === "dark" || value === "system";
+}
+
 export function parseTheme(value: unknown): ThemeChoice {
-  return value === "light" || value === "dark" || value === "system" ? value : "system";
+  return isThemeChoice(value) ? value : "system";
 }
 
 export function resolveTheme(choice: ThemeChoice, prefersDark: boolean): EffectiveTheme {

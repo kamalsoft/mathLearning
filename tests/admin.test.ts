@@ -98,7 +98,7 @@ describe("admin user list and per-user report", () => {
 
 describe("adminReport pure assembly", () => {
   const now = new Date("2026-12-28T10:00:00.000Z");
-  const user = { id: "u1", name: "Ana", email: "a@x.io", role: "learner" as const, group: "g1", status: "approved" as const, createdAt: now.toISOString(), lastSignInAt: null, profile: PROFILE as never };
+  const user = { id: "u1", name: "Ana", email: "a@x.io", role: "learner" as const, group: "g1", status: "approved" as const, createdAt: now.toISOString(), lastSignInAt: null, theme: "system" as const, profile: PROFILE as never };
 
   it("summarises mastered skills and drill counts", () => {
     const state = initialState(now);

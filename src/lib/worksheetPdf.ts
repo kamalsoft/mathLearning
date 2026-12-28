@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
-import type { Worksheet } from "./worksheet";
+// Only the fields the PDF prints. The answer is optional so a learner sheet can omit it entirely.
+export interface PdfWorksheet { title: string; seed: number; items: { n: number; prompt: string; answer?: string }[] }
 
 const A4: [number, number] = [595.28, 841.89];
 const MARGIN = 50;
@@ -28,7 +29,7 @@ export function wrapLines(text: string, font: PDFFont, size: number, maxWidth: n
   return out.length ? out : [""];
 }
 
-export async function buildWorksheetPdf(ws: Worksheet, includeAnswerKey: boolean): Promise<Uint8Array> {
+export async function buildWorksheetPdf(ws: PdfWorksheet, includeAnswerKey: boolean): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const sans = await doc.embedFont(StandardFonts.Helvetica);
   const mono = await doc.embedFont(StandardFonts.Courier);
@@ -63,7 +64,7 @@ export async function buildWorksheetPdf(ws: Worksheet, includeAnswerKey: boolean
     page.drawText("Answer key", { x: MARGIN, y, size: 18, font: sans });
     y -= 30;
     for (const item of ws.items) {
-      const lines = wrapLines(`${item.n}. ${item.answer}`, mono, 11, width);
+      const lines = wrapLines(`${item.n}. ${item.answer ?? ""}`, mono, 11, width);
       ensure(lines.length * LINE);
       for (const ln of lines) { page.drawText(ln, { x: MARGIN, y, size: 11, font: mono }); y -= LINE; }
     }
@@ -73,7 +74,7 @@ export async function buildWorksheetPdf(ws: Worksheet, includeAnswerKey: boolean
 }
 
 // Browser-only: saves the PDF through a temporary object URL.
-export async function downloadWorksheetPdf(ws: Worksheet, includeAnswerKey: boolean, filename = `worksheet-${ws.seed}.pdf`): Promise<void> {
+export async function downloadWorksheetPdf(ws: PdfWorksheet, includeAnswerKey: boolean, filename = `worksheet-${ws.seed}.pdf`): Promise<void> {
   const bytes = await buildWorksheetPdf(ws, includeAnswerKey);
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/pdf" }));
   const a = document.createElement("a");

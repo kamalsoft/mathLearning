@@ -116,9 +116,20 @@ describe("MMA_STORE=sqlite", () => {
   it("resets the demo account to its seed", async () => {
     const { user: demo } = await createDemoUser(new Date("2026-06-01T00:00:00Z"));
     expect(demo).toMatchObject({ isDemo: true, status: "approved", group: "demo", role: "learner" });
-    resetDemoData(userDataDir(demo.id), new Date("2026-06-01T00:00:00Z"));
+    resetDemoData(userDataDir(demo.id), new Date("2026-06-01T00:00:00Z"), demo.id);
     expect(readStoredState(userDataDir(demo.id))).toMatchObject({ schemaVersion: 2 });
     expect(readAttempts(userDataDir(demo.id))).toHaveLength(2);
+  });
+
+  it("two demo visitors in the same millisecond both get their seed attempts", async () => {
+    const at = new Date("2026-06-02T00:00:00Z");
+    const a = await createDemoUser(at);
+    const b = await createDemoUser(at);
+    expect(a.user.id).not.toBe(b.user.id);
+    resetDemoData(userDataDir(a.user.id), at, a.user.id);
+    resetDemoData(userDataDir(b.user.id), at, b.user.id);
+    expect(readAttempts(userDataDir(a.user.id))).toHaveLength(2);
+    expect(readAttempts(userDataDir(b.user.id))).toHaveLength(2);
   });
 });
 
