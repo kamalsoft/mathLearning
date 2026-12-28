@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "stages": {
+    "1": { "status": "active", "rules": { "tier_1_additive": ["x2", "x11", "x12"], "tier_2_half_neighbor": ["x5", "x6", "x7"], "tier_3_subtraction": ["x9", "x8", "x4", "x3"] } },
+    "2": { "status": "locked" },
+    "3": { "status": "locked" },
+    "4": { "status": "locked" },
+    "5": { "status": "locked" }
+  }
+}

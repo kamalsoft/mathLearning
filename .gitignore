@@ -1,0 +1,21 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+data/*.tmp
+
+# Learner assignment uploads (photos/PDFs of submitted work)
+data/uploads/*
+!data/uploads/.gitkeep
+
+# Runtime data: learner accounts, password hashes, sessions, progress, messages,
+# admin config and SQLite databases. Only the README and .gitkeep stay in git.
+data/*
+!data/README.md
+!data/.gitkeep
+data/users/
+data/backups/
+data/*.sqlite
+data/*.sqlite-*

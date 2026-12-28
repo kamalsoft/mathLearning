@@ -1,0 +1,80 @@
+// Accounts. Only this module and its siblings in repositories/ run SQL. Column lists are explicit; password_hash is read here only.
+import type { Db } from "../connection";
+import type { Profile, Role, User, UserStatus } from "../../auth/userStore";
+
+interface Row {
+  id: string; email: string; name: string; password_hash: string; role: Role; status: UserStatus;
+  group_name: string | null; is_demo: number; age_band: Profile["ageBand"]; study_level: Profile["studyLevel"];
+  goal: string; daily_minutes: number; timezone: string; reminders: number; created_at: string; last_sign_in_at: string | null;
+}
+
+const COLS = "id, email, name, password_hash, role, status, group_name, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, last_sign_in_at";
+
+type PublicRow = Omit<Row, "password_hash">;
+
+const toPublicUser = (r: PublicRow): Omit<User, "passwordHash"> => ({
+  id: r.id, email: r.email, name: r.name, role: r.role, status: r.status,
+  group: r.group_name, isDemo: r.is_demo === 1, lastSignInAt: r.last_sign_in_at, createdAt: r.created_at,
+  profile: {
+    ageBand: r.age_band, studyLevel: r.study_level, goal: r.goal, dailyMinutes: r.daily_minutes,
+    timezone: r.timezone, reminders: r.reminders === 1,
+  },
+});
+
+const toUser = (r: Row): User => ({ ...toPublicUser(r), passwordHash: r.password_hash });
+
+export function listUsers(db: Db): User[] {
+  return (db.prepare(`SELECT ${COLS} FROM users ORDER BY rowid`).all() as Row[]).map(toUser);
+}
+
+// Admin list: no password_hash column is read at all.
+const PUBLIC_COLS = "id, email, name, role, status, group_name, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, last_sign_in_at";
+export function listUserRows(db: Db): Omit<User, "passwordHash">[] {
+  return (db.prepare(`SELECT ${PUBLIC_COLS} FROM users ORDER BY rowid`).all() as PublicRow[]).map(toPublicUser);
+}
+
+export function findUserByEmail(db: Db, email: string): User | undefined {
+  const r = db.prepare(`SELECT ${COLS} FROM users WHERE email = ?`).get(email) as Row | undefined;
+  return r && toUser(r);
+}
+
+export function findUserById(db: Db, id: string): User | undefined {
+  const r = db.prepare(`SELECT ${COLS} FROM users WHERE id = ?`).get(id) as Row | undefined;
+  return r && toUser(r);
+}
+
+export function countUsers(db: Db): number {
+  return (db.prepare("SELECT count(*) AS n FROM users").get() as { n: number }).n;
+}
+
+export function insertUser(db: Db, u: User): void {
+  db.transaction(() => {
+    if (u.group) db.prepare("INSERT OR IGNORE INTO groups (name) VALUES (?)").run(u.group);
+    db.prepare(`INSERT INTO users (${COLS}) VALUES (@id, @email, @name, @password_hash, @role, @status, @group_name, @is_demo, @age_band, @study_level, @goal, @daily_minutes, @timezone, @reminders, @created_at, @last_sign_in_at)`).run({
+      id: u.id, email: u.email, name: u.name, password_hash: u.passwordHash, role: u.role, status: u.status ?? "approved",
+      group_name: u.group ?? null, is_demo: u.isDemo ? 1 : 0, age_band: u.profile.ageBand, study_level: u.profile.studyLevel,
+      goal: u.profile.goal, daily_minutes: u.profile.dailyMinutes, timezone: u.profile.timezone, reminders: u.profile.reminders ? 1 : 0,
+      created_at: u.createdAt, last_sign_in_at: u.lastSignInAt ?? null,
+    });
+  })();
+}
+
+export function updateProfile(db: Db, id: string, name: string, p: Profile): void {
+  db.prepare("UPDATE users SET name = @name, age_band = @age_band, study_level = @study_level, goal = @goal, daily_minutes = @daily_minutes, timezone = @timezone, reminders = @reminders WHERE id = @id").run({
+    id, name, age_band: p.ageBand, study_level: p.studyLevel, goal: p.goal, daily_minutes: p.dailyMinutes, timezone: p.timezone, reminders: p.reminders ? 1 : 0,
+  });
+}
+
+// Role, status, group and demo flag are written together so the admin rules see one consistent row.
+export function updateAccess(db: Db, u: Pick<User, "id" | "role" | "status" | "group" | "isDemo">): void {
+  db.transaction(() => {
+    if (u.group) db.prepare("INSERT OR IGNORE INTO groups (name) VALUES (?)").run(u.group);
+    db.prepare("UPDATE users SET role = @role, status = @status, group_name = @group_name, is_demo = @is_demo WHERE id = @id").run({
+      id: u.id, role: u.role, status: u.status ?? "approved", group_name: u.group ?? null, is_demo: u.isDemo ? 1 : 0,
+    });
+  })();
+}
+
+export function setLastSignIn(db: Db, id: string, at: string): void {
+  db.prepare("UPDATE users SET last_sign_in_at = ? WHERE id = ?").run(at, id);
+}

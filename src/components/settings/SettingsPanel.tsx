@@ -1,0 +1,113 @@
+"use client";
+
+import { useId, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { Field, FormStatus } from "@/components/auth/Field";
+import ProfileFields from "@/components/auth/ProfileFields";
+import Inbox from "@/components/messages/Inbox";
+import { valuesFromUser, validateProfileForm, type ProfileFormValues } from "@/lib/profileForm";
+
+// One line per setting: what it changes.
+const EXPLAIN = {
+  name: "Shown on your dashboard and in reports.",
+  ageBand: "Stored on your profile for reporting.",
+  studyLevel: "Stored on your profile for reporting.",
+  goal: "Your own note on what you want to achieve. Saved only to your profile.",
+  dailyMinutes: "Your target length for each day's practice.",
+  timezone: "Used to work out your local day for practice and reminders.",
+  reminders: "Turns reminders for daily practice on or off.",
+};
+
+export default function SettingsPanel() {
+  const { user, refresh, signOut } = useAuth();
+  if (!user) return null;
+  return <SettingsForm key={user.id} initial={valuesFromUser(user)} email={user.email} role={user.role} refresh={refresh} signOut={signOut} />;
+}
+
+function SettingsForm({ initial, email, role, refresh, signOut }: {
+  initial: ProfileFormValues; email: string; role: string; refresh: () => Promise<void>; signOut: () => Promise<void>;
+}) {
+  const uid = useId();
+  const [values, setValues] = useState<ProfileFormValues>(initial);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [message, setMessage] = useState<{ tone: "error" | "ok"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const patch = (p: Partial<ProfileFormValues>) => {
+    setValues((v) => ({ ...v, ...p }));
+    setMessage(null);
+  };
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const check = validateProfileForm(values, "settings");
+    setErrors(check.fields);
+    if (!check.ok) {
+      setMessage({ tone: "error", text: "Please fix the highlighted fields." });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: check.payload.name, profile: check.payload.profile }),
+      });
+      if (res.ok) {
+        await refresh();
+        setErrors({});
+        setMessage({ tone: "ok", text: "Saved" });
+        return;
+      }
+      const body = (await res.json().catch(() => ({}))) as { error?: string; fields?: Record<string, string> };
+      if (body.fields) setErrors(body.fields);
+      setMessage({ tone: "error", text: body.error ?? `Could not save (HTTP ${res.status}).` });
+    } catch {
+      setMessage({ tone: "error", text: "Could not reach the server. Your changes are not saved." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby={`${uid}-title`} className="space-y-8">
+      <div>
+        <h2 id={`${uid}-title`} className="text-xl font-semibold">Settings</h2>
+        <p className="text-sm text-slate-400">Change how your account and daily practice are set up.</p>
+      </div>
+
+      <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+        <h3 className="text-sm font-semibold text-slate-200">Account</h3>
+        <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-[120px_1fr]">
+          <dt className="text-slate-400">Email</dt><dd className="text-slate-200">{email}</dd>
+          <dt className="text-slate-400">Role</dt><dd className="capitalize text-slate-200">{role}</dd>
+        </dl>
+      </div>
+
+      <form onSubmit={save} noValidate className="space-y-6">
+        <FormStatus message={message?.text ?? null} tone={message?.tone ?? "ok"} />
+        <div className="space-y-1">
+          <Field id={`${uid}-name`} label="Name" error={errors.name}>
+            {(a) => <input {...a} autoComplete="name" className="field w-full" value={values.name} disabled={busy} onChange={(e) => patch({ name: e.target.value })} />}
+          </Field>
+          <p className="text-xs text-slate-400">{EXPLAIN.name}</p>
+        </div>
+
+        <ProfileFields values={values} errors={errors} onChange={patch} disabled={busy} />
+        <ul className="space-y-1 text-xs text-slate-400">
+          <li>Age band and study level: {EXPLAIN.ageBand}</li>
+          <li>Goal: {EXPLAIN.goal}</li>
+          <li>Daily minutes: {EXPLAIN.dailyMinutes}</li>
+          <li>Time zone: {EXPLAIN.timezone}</li>
+          <li>Reminders: {EXPLAIN.reminders}</li>
+        </ul>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className="btn min-h-10 px-5" onClick={() => void signOut()}>Sign out</button>
+          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+        </div>
+      </form>
+
+      <Inbox />
+    </section>
+  );
+}

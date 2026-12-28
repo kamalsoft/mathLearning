@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "assignments": [
+    {
+      "assignment": {
+        "id": "a914d20d-1bd6-47c1-a752-eb5e090fb3fe",
+        "title": "Assignment · Stage 1 · 12 items",
+        "level": 1,
+        "skills": [
+          "x2"
+        ],
+        "seed": 3178093065,
+        "createdAt": "2026-12-28T16:13:42.802Z",
+        "items": [
+          {
+            "n": 1,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 47803
+            },
+            "prompt": "47803 × 2   (prepend 0, work right → left)",
+            "answer": "95606"
+          },
+          {
+            "n": 2,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 64029
+            },
+            "prompt": "64029 × 2   (prepend 0, work right → left)",
+            "answer": "128058"
+          },
+          {
+            "n": 3,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 81790
+            },
+            "prompt": "81790 × 2   (prepend 0, work right → left)",
+            "answer": "163580"
+          },
+          {
+            "n": 4,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 71120
+            },
+            "prompt": "71120 × 2   (prepend 0, work right → left)",
+            "answer": "142240"
+          },
+          {
+            "n": 5,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 72151
+            },
+            "prompt": "72151 × 2   (prepend 0, work right → left)",
+            "answer": "144302"
+          },
+          {
+            "n": 6,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 14826
+            },
+            "prompt": "14826 × 2   (prepend 0, work right → left)",
+            "answer": "29652"
+          },
+          {
+            "n": 7,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 74135
+            },
+            "prompt": "74135 × 2   (prepend 0, work right → left)",
+            "answer": "148270"
+          },
+          {
+            "n": 8,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 51459
+            },
+            "prompt": "51459 × 2   (prepend 0, work right → left)",
+            "answer": "102918"
+          },
+          {
+            "n": 9,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 67229
+            },
+            "prompt": "67229 × 2   (prepend 0, work right → left)",
+            "answer": "134458"
+          },
+          {
+            "n": 10,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 56558
+            },
+            "prompt": "56558 × 2   (prepend 0, work right → left)",
+            "answer": "113116"
+          },
+          {
+            "n": 11,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 77322
+            },
+            "prompt": "77322 × 2   (prepend 0, work right → left)",
+            "answer": "154644"
+          },
+          {
+            "n": 12,
+            "skill": "x2",
+            "spec": {
+              "kind": "mul1",
+              "skill": "x2",
+              "a": 84770
+            },
+            "prompt": "84770 × 2   (prepend 0, work right → left)",
+            "answer": "169540"
+          }
+        ]
+      },
+      "submissions": []
+    }
+  ]
+}

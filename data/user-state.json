@@ -1,0 +1,13 @@
+{
+  "userId": "usr_local",
+  "schemaVersion": 2,
+  "startedOn": "2026-12-28",
+  "activeSkill": "x2",
+  "unlocked": ["x2"],
+  "skills": {},
+  "openErrorTags": {},
+  "zeroHintStreak": 0,
+  "bestZeroHintStreak": 0,
+  "recentLatencyMs": [],
+  "updatedAt": "2026-12-28T00:00:00.000Z"
+}

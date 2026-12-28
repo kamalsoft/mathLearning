@@ -1,0 +1,154 @@
+// Assignment store: <userDir>/assignments.json via readJson/writeJsonAtomic. The caller passes the user's directory.
+// Mutations run through one promise queue so concurrent requests cannot interleave writes.
+// Keeps at most 50 assignments and 20 submissions per assignment (oldest dropped, their uploads deleted).
+import { readJson, StateFileError, writeJsonAtomic } from "./atomicJson";
+import { userFiles, userIdFromDir } from "./apiPaths";
+import { isUploadFileName, removeUpload } from "./assignmentUpload";
+import { getDb, inTransaction, sqliteStore } from "./db/connection";
+import * as repo from "./db/repositories/assignments";
+import { SKILL_ORDER, type SkillId } from "./skills";
+import { AssignmentError, type Assignment, type AssignmentStore, type Submission } from "./assignmentTypes";
+
+export const MAX_ASSIGNMENTS = 50;
+export const MAX_SUBMISSIONS = 20;
+export const OVERALL_MAX = 1000;
+export const ITEM_NOTE_MAX = 500;
+
+const EMPTY: AssignmentStore = { schemaVersion: 1, assignments: [] };
+const MIMES = ["image/jpeg", "image/png", "application/pdf"];
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
+const isIso = (v: unknown) => typeof v === "string" && !Number.isNaN(Date.parse(v));
+const isSkill = (v: unknown) => SKILL_ORDER.includes(v as SkillId);
+
+// Structural check of the file on read. Malformed data throws StateFileError; the routes map it to 500.
+function ok(cond: boolean): asserts cond {
+  if (!cond) throw new StateFileError("assignments.json");
+}
+
+export function validateAssignmentStore(raw: unknown): AssignmentStore {
+  ok(isObj(raw) && raw.schemaVersion === 1 && Array.isArray(raw.assignments));
+  for (const rec of raw.assignments as unknown[]) {
+    ok(isObj(rec) && isObj(rec.assignment) && Array.isArray(rec.submissions));
+    const a = rec.assignment as Record<string, unknown>;
+    ok(typeof a.id === "string" && typeof a.title === "string" && isCount(a.level) && (a.level as number) >= 1 && (a.level as number) <= 5);
+    ok(Array.isArray(a.skills) && a.skills.every(isSkill) && isCount(a.seed) && isIso(a.createdAt) && Array.isArray(a.items));
+    for (const it of a.items as unknown[]) {
+      ok(isObj(it) && isCount(it.n) && (it.n as number) >= 1 && isSkill(it.skill) && isObj(it.spec));
+      ok(typeof it.prompt === "string" && typeof it.answer === "string");
+    }
+    for (const s of rec.submissions as unknown[]) {
+      ok(isObj(s) && typeof s.id === "string" && isIso(s.submittedAt) && Array.isArray(s.answers) && Array.isArray(s.perItem));
+      ok(isCount(s.score) && isCount(s.total) && isCount(s.percent) && (s.status === "submitted" || s.status === "reviewed"));
+      ok(s.userId === undefined || typeof s.userId === "string");
+      ok(s.upload === null || (isObj(s.upload) && typeof s.upload.file === "string" && isUploadFileName(s.upload.file)
+        && MIMES.includes(s.upload.mime as string) && isCount(s.upload.bytes) && typeof s.upload.originalName === "string"));
+      ok(isObj(s.teacher) && (s.teacher.reviewedAt === null || isIso(s.teacher.reviewedAt)) && typeof s.teacher.overall === "string" && isObj(s.teacher.items));
+    }
+  }
+  return raw as unknown as AssignmentStore;
+}
+
+export function loadAssignments(userDir: string): AssignmentStore {
+  if (sqliteStore()) return { schemaVersion: 1, assignments: repo.listAssignments(getDb(), userIdFromDir(userDir)) };
+  const raw = readJson<unknown>(userFiles(userDir).assignments);
+  return raw === null ? { ...EMPTY, assignments: [] } : validateAssignmentStore(raw);
+}
+
+export function getAssignment(userDir: string, assignmentId: string): Assignment | null {
+  return loadAssignments(userDir).assignments.find((r) => r.assignment.id === assignmentId)?.assignment ?? null;
+}
+
+export function getSubmission(userDir: string, assignmentId: string, submissionId: string): Submission | null {
+  const rec = loadAssignments(userDir).assignments.find((r) => r.assignment.id === assignmentId);
+  return rec?.submissions.find((s) => s.id === submissionId) ?? null;
+}
+
+let queue: Promise<unknown> = Promise.resolve();
+function serialize<T>(task: () => T): Promise<T> {
+  const run = queue.then(task);
+  queue = run.catch(() => undefined);
+  return run;
+}
+
+// SQLite: the caps delete old rows in a trigger; the files they referenced are unlinked here, from the tombstone list.
+export function sweepUploads(): void {
+  const db = getDb();
+  for (const file of repo.pendingTombstones(db)) {
+    removeUpload(file);
+    repo.clearTombstone(db, file);
+  }
+}
+
+export function createAssignment(userDir: string, assignment: Assignment): Promise<Assignment> {
+  return serialize(() => {
+    if (sqliteStore()) {
+      repo.insertAssignment(getDb(), userIdFromDir(userDir), assignment);
+      sweepUploads();
+      return assignment;
+    }
+    const store = loadAssignments(userDir);
+    const kept = [...store.assignments, { assignment, submissions: [] }];
+    for (const dropped of kept.slice(0, Math.max(0, kept.length - MAX_ASSIGNMENTS))) {
+      dropped.submissions.forEach((s) => s.upload && removeUpload(s.upload.file));
+    }
+    store.assignments = kept.slice(-MAX_ASSIGNMENTS);
+    writeJsonAtomic(userFiles(userDir).assignments, store);
+    return assignment;
+  });
+}
+
+// Resubmission is allowed: every submission is kept in history.
+export function addSubmission(userDir: string, assignmentId: string, submission: Submission): Promise<Submission> {
+  return serialize(() => {
+    if (sqliteStore()) {
+      const uid = userIdFromDir(userDir);
+      inTransaction(() => {
+        if (!repo.assignmentOwned(getDb(), uid, assignmentId)) throw new AssignmentError("assignment not found", 404);
+        repo.insertSubmission(getDb(), uid, assignmentId, submission);
+      });
+      sweepUploads();
+      return submission;
+    }
+    const store = loadAssignments(userDir);
+    const rec = store.assignments.find((r) => r.assignment.id === assignmentId);
+    if (!rec) throw new AssignmentError("assignment not found", 404);
+    const kept = [...rec.submissions, submission];
+    for (const dropped of kept.slice(0, Math.max(0, kept.length - MAX_SUBMISSIONS))) {
+      if (dropped.upload) removeUpload(dropped.upload.file);
+    }
+    rec.submissions = kept.slice(-MAX_SUBMISSIONS);
+    writeJsonAtomic(userFiles(userDir).assignments, store);
+    return submission;
+  });
+}
+
+// `input` comes from the request body, so its shape is checked here before anything is stored.
+export function reviewSubmission(userDir: string, assignmentId: string, submissionId: string, input: unknown): Promise<Submission> {
+  // SQLite: the read of the submission and the saved review share one transaction.
+  return serialize(() => inTransaction(() => {
+    const store = loadAssignments(userDir);
+    const rec = store.assignments.find((r) => r.assignment.id === assignmentId);
+    if (!rec) throw new AssignmentError("assignment not found", 404);
+    const sub = rec.submissions.find((s) => s.id === submissionId);
+    if (!sub) throw new AssignmentError("submission not found", 404);
+
+    if (!isObj(input) || typeof input.overall !== "string" || !isObj(input.items)) {
+      throw new AssignmentError("review must be { overall: string, items: object }", 422);
+    }
+    if (input.overall.length > OVERALL_MAX) throw new AssignmentError(`overall note must be at most ${OVERALL_MAX} characters`, 422);
+    const itemNumbers = new Set(rec.assignment.items.map((i) => String(i.n)));
+    const items: Record<string, string> = {};
+    for (const [key, note] of Object.entries(input.items)) {
+      if (!itemNumbers.has(key)) throw new AssignmentError(`item ${key} is not part of this assignment`, 422);
+      if (typeof note !== "string" || note.length > ITEM_NOTE_MAX) throw new AssignmentError(`item ${key} note must be text of at most ${ITEM_NOTE_MAX} characters`, 422);
+      items[key] = note;
+    }
+
+    sub.teacher = { reviewedAt: new Date().toISOString(), overall: input.overall, items };
+    sub.status = "reviewed";
+    if (sqliteStore()) repo.saveReview(getDb(), submissionId, sub.teacher);
+    else writeJsonAtomic(userFiles(userDir).assignments, store);
+    return sub;
+  }));
+}

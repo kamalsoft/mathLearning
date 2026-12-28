@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import type { LearnerState } from "@/core/types";
+import { StateFileError } from "@/lib/atomicJson";
+import { migrateState } from "@/lib/migrate";
+import { readJsonBody, validateLearnerState } from "@/lib/validateState";
+import { requireUser } from "@/lib/auth/guard";
+import { canAdvance, type RulesConfig } from "@/lib/rules";
+import { loadRules } from "@/lib/rulesStore";
+import { orderFor, stageFor } from "@/lib/skills";
+import { loadPath } from "@/lib/pathStore";
+import type { PathConfig } from "@/lib/path";
+import { persistLearnerState, readStoredState } from "@/lib/userDataStore";
+import { StaleStateError, StoreValidationError } from "@/lib/db/errors";
+
+export const runtime = "nodejs";
+
+const UNREADABLE = () => NextResponse.json({ error: "state file unreadable" }, { status: 500 });
+
+// GET migrates older files on read and writes the migrated copy back once.
+export async function GET(request: Request) {
+  const auth = await requireUser(request);
+  if (auth instanceof NextResponse) return auth;
+  let raw: unknown;
+  try {
+    raw = readStoredState(auth.userDir);
+  } catch (err) {
+    if (err instanceof StateFileError) return UNREADABLE();
+    throw err;
+  }
+  if (!raw) return NextResponse.json({ error: "no state file" }, { status: 404 });
+  const state = migrateState(raw);
+  if (!state) return NextResponse.json({ error: "unknown schema" }, { status: 422 });
+  if ((raw as { schemaVersion?: number }).schemaVersion !== 2) persistLearnerState(auth.userDir, state);
+  return NextResponse.json(state);
+}
+
+// Last write wins by updatedAt: a PUT older than the stored copy is rejected with 409 so a late request cannot roll progress back.
+export async function PUT(request: Request) {
+  const auth = await requireUser(request);
+  if (auth instanceof NextResponse) return auth;
+  const read = await readJsonBody(request);
+  if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });
+  const problem = validateLearnerState(read.body);
+  if (problem) return NextResponse.json({ error: problem }, { status: 422 });
+  const incoming = read.body as LearnerState;
+
+  let stored: LearnerState | null;
+  try {
+    stored = readStoredState(auth.userDir) as LearnerState | null;
+  } catch (err) {
+    if (err instanceof StateFileError) return UNREADABLE();
+    throw err;
+  }
+  if (stored && Date.parse(incoming.updatedAt) < Date.parse(stored.updatedAt)) {
+    return NextResponse.json({ error: "stale write: server has a newer state" }, { status: 409 });
+  }
+
+  // Strict gate: every newly unlocked skill must have its predecessor pass the admin rules.
+  let rules: RulesConfig;
+  let path: PathConfig;
+  try {
+    rules = loadRules();
+  } catch {
+    return NextResponse.json({ error: "rules file unreadable" }, { status: 500 });
+  }
+  try {
+    path = loadPath();
+  } catch {
+    return NextResponse.json({ error: "path file unreadable" }, { status: 500 });
+  }
+  const before = new Set(stored?.unlocked ?? ["x2"]);
+  for (const skill of incoming.unlocked.filter((s) => !before.has(s))) {
+    const order = orderFor(path);
+    const prev = order[order.indexOf(skill) - 1];
+    if (!prev) continue;
+    const gate = canAdvance({ ...incoming, unlocked: [prev] }, stageFor(prev, path), rules, path);
+    if (!gate.allowed) return NextResponse.json({ error: `Locked: ${gate.reasons.join("; ")}`, reasons: gate.reasons }, { status: 422 });
+  }
+  try {
+    persistLearnerState(auth.userDir, incoming);
+  } catch (err) {
+    if (err instanceof StaleStateError) return NextResponse.json({ error: err.message }, { status: 409 });
+    if (err instanceof StoreValidationError) return NextResponse.json({ error: err.message }, { status: 422 });
+    throw err;
+  }
+  return NextResponse.json({ ok: true });
+}
