@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { PublicUser } from "@/lib/auth/userStore";
+import { clearMirror } from "@/lib/localStorageAdapter";
 
 export type AuthStatus = "loading" | "anonymous" | "signedIn";
 
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await fetch("/api/auth/signout", { method: "POST" }).catch(() => undefined);
+    clearMirror();
     setUser(null);
     setStatus("anonymous");
   }, []);

@@ -36,6 +36,7 @@ const SYNC_TEXT: Record<Status, string> = {
   saved: "All changes saved",
   offline: "Saved on this device. Will sync when the server is reachable.",
   error: "Couldn't save. Try again.",
+  kept: "Your saved progress was kept. Some changes were not allowed yet.",
 };
 const SYNC_TONE: Record<Status, string> = {
   loading: "text-slate-400",
@@ -43,6 +44,7 @@ const SYNC_TONE: Record<Status, string> = {
   saved: "text-emerald-300",
   offline: "text-amber-300",
   error: "text-rose-300",
+  kept: "text-amber-300",
 };
 
 // Learn module that opens for each stage (see src/content/learn.ts).
@@ -84,7 +86,10 @@ function Gate() {
   if (view === "signup" || view === "signin") {
     return (
       <main className="mx-auto max-w-5xl space-y-6 p-6">
-        <button type="button" className="btn min-h-10" onClick={back}>← Back to home</button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className="btn min-h-10" onClick={back}>← Back to home</button>
+          <Link href="/help" className="btn inline-flex min-h-10 items-center">Help &amp; FAQ</Link>
+        </div>
         {view === "signup"
           ? <SignUpForm onSuccess={done} onSignIn={toSignIn} />
           : <SignInForm onSuccess={done} onSignUp={toSignUp} />}

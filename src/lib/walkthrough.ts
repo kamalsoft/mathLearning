@@ -1,0 +1,93 @@
+import { STAGE1_RULES, multiplyStage1, type Stage1RuleId } from "./stage1Rules";
+
+// Pure step generator for the Learn walkthrough. Numbers come from the Stage 1 engine (multiplyStage1);
+// this file only turns each engine column into words a teacher would say.
+export type WalkKind = "right" | "middle" | "leading" | "carry";
+
+export interface WalkStep {
+  index: number;           // 0 = rightmost column; the leading 0 is index m
+  total: number;           // number of steps
+  kind: WalkKind;
+  digit: number;           // digit taken (0 for the leading 0 and for carry-only steps)
+  neighbour: number | null; // digit on its right (null for the rightmost column)
+  title: string;           // short heading, e.g. "Digit 4" or "Leading 0"
+  lines: string[];         // arithmetic, one line each
+  say: string;             // plain-words sentence for the learner
+  write: number;           // digit written in this column
+  carry: number;           // carry passed to the column on the left
+}
+
+const odd = (d: number) => d % 2 === 1;
+
+// Own part of each rule, in words, with the digit filled in.
+const OWN: Record<Stage1RuleId, (d: number) => string> = {
+  x2: (d) => `2 × ${d}`,
+  x11: (d) => `${d}`,
+  x12: (d) => `2 × ${d}`,
+  x5: (d) => (odd(d) ? `5 (because ${d} is odd)` : `0 (because ${d} is even)`),
+  x6: (d) => `${d}${odd(d) ? " + 5 (odd)" : ""}`,
+  x7: (d) => `2 × ${d}${odd(d) ? " + 5 (odd)" : ""}`,
+  x9: (d) => `10 − ${d}`,
+  x8: (d) => `2 × (10 − ${d})`,
+  x4: (d) => `(10 − ${d})${odd(d) ? " + 5 (odd)" : ""}`,
+  x3: (d) => `2 × (10 − ${d})${odd(d) ? " + 5 (odd)" : ""}`,
+};
+
+// Neighbour part of each rule, in words, with the neighbour digit filled in.
+const NEIGHBOUR: Record<Stage1RuleId, (n: number) => string> = {
+  x2: () => "nothing from the neighbour",
+  x11: (n) => `the neighbour ${n}`,
+  x12: (n) => `the neighbour ${n}`,
+  x5: (n) => `half of ${n}, rounded down`,
+  x6: (n) => `half of ${n}, rounded down`,
+  x7: (n) => `half of ${n}, rounded down`,
+  x9: (n) => `${n} − 1`,
+  x8: (n) => `${n} − 2`,
+  x4: (n) => `half of ${n}, rounded down, minus 1`,
+  x3: (n) => `half of ${n}, rounded down, minus 2`,
+};
+
+export function walkthroughSteps(rule: Stage1RuleId, multiplicand: number): WalkStep[] {
+  const trace = multiplyStage1(rule, multiplicand);
+  const m = String(multiplicand).length;
+  const k = STAGE1_RULES[rule].k;
+  const total = trace.columns.length;
+
+  return trace.columns.map((c, index) => {
+    const kind: WalkKind = index > m ? "carry" : c.position;
+    const d = c.digit;
+    const hasNeighbour = index >= 1 && index <= m;
+    const n = hasNeighbour ? c.neighbor : null;
+    const own = kind === "leading" || kind === "carry" ? null : c.own;
+    const digitWord = kind === "leading" ? "the leading 0" : kind === "carry" ? "no digit (only the carry is left)" : `the digit ${d}`;
+    const title = kind === "leading" ? "Leading 0" : kind === "carry" ? "Carry" : `Digit ${d}`;
+
+    const ownLine = own === null ? "no own part here = 0" : `${OWN[rule](d)} = ${c.own}`;
+    const nbrLine = n === null ? "no right neighbour = 0" : `${NEIGHBOUR[rule](n)} = ${c.carried}`;
+    const lines = [
+      `Rule ×${k}, ${kind === "carry" ? "carry" : kind} column: ${STAGE1_RULES[rule].formula[kind === "carry" ? "leading" : kind]}`,
+      `Own part: ${ownLine}`,
+      `Neighbour part: ${nbrLine}`,
+      `Carry in: ${c.carryIn}`,
+      `Total: ${c.own} + ${c.carried} + ${c.carryIn} = ${c.total}`,
+      `Write ${c.digitOut}${c.carryOut ? `, carry ${c.carryOut}` : ", no carry"}`,
+    ];
+
+    const parts: string[] = [];
+    if (kind === "carry") parts.push("No digits are left, so only the carry is written.");
+    else if (kind === "leading") parts.push(`Take the leading 0. Its right neighbour is ${n}.`);
+    else if (n === null) parts.push(`Take the digit ${d}. It is the rightmost column, so it has no neighbour.`);
+    else parts.push(`Take the digit ${d}. Its right neighbour is ${n}.`);
+    if (kind !== "carry") {
+      const ownSentence = own === null ? "No own part" : `${OWN[rule](d)} = ${c.own}`;
+      parts.push(c.carried && n !== null ? `${ownSentence}, plus ${NEIGHBOUR[rule](n)} = ${c.carried}.` : `${ownSentence}.`);
+    }
+    parts.push(c.carryIn ? `Add the carry ${c.carryIn}: total ${c.total}.` : `No carry comes in: total ${c.total}.`);
+    parts.push(`Write ${c.digitOut}${c.carryOut ? `, carry ${c.carryOut} to the left` : ""}.`);
+
+    return {
+      index, total, kind, digit: kind === "carry" ? 0 : d, neighbour: n,
+      title: `${title}`, lines, say: parts.join(" "), write: c.digitOut, carry: c.carryOut,
+    };
+  });
+}

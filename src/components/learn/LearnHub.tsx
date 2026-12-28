@@ -7,6 +7,8 @@ import MermaidDiagram from "../MermaidDiagram";
 import Stepper from "../Stepper";
 import TryIt from "../TryIt";
 import Checkpoint from "./Checkpoint";
+import ExampleText from "./ExampleText";
+import Walkthrough from "./Walkthrough";
 
 // Learn portion: modules → sections. Each section is prose plus interactive blocks.
 // modules: the list a demo visitor may see (the admin ticks them); default is every module.
@@ -93,5 +95,7 @@ function BlockView({ block }: { block: Block }) {
     case "stepper": return <Stepper spec={block.spec} caption={block.caption} />;
     case "try": return <TryIt spec={block.spec} prompt={block.prompt} />;
     case "checkpoint": return <Checkpoint skills={block.skills} title={block.title} />;
+    case "example": return <ExampleText skill={block.skill} digits={block.digits} template={block.template} />;
+    case "walkthrough": return <Walkthrough skill={block.skill} digits={block.digits} caption={block.caption} />;
   }
 }

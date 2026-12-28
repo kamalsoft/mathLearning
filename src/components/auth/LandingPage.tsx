@@ -69,7 +69,7 @@ export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp
     <div data-theme="light" className="theme-surface">
     <main className="landing-page mx-auto max-w-5xl space-y-16 p-6">
       <div className="flex justify-end">
-        <Link href="/help" className="btn inline-flex min-h-10 items-center">Help &amp; FAQ</Link>
+        
       </div>
       <LandingHero onSignUp={onSignUp} onSignIn={onSignIn} onLevels={onLevels} />
 
@@ -133,7 +133,10 @@ export function LevelsPage({ onSignUp, onBack }: { onSignUp: () => void; onBack:
   return (
     <div data-theme="light" className="theme-surface">
     <main className="mx-auto max-w-5xl space-y-8 p-6">
-      <button type="button" className="btn min-h-10" onClick={onBack}>← Back to home</button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" className="btn min-h-10" onClick={onBack}>← Back to home</button>
+        
+      </div>
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold">Your learning levels</h1>
         <p className="text-slate-300">You start at Stage 1. Each stage unlocks when you reach the accuracy target for its skills. Sign up to begin at your level.</p>
