@@ -107,14 +107,14 @@ export default function DemoDetailsPage({ onStarted, onBack }: { onStarted: () =
 
             <TextField id={`${uid}-name`} label="Name" error={shown("name")}>
               <input id={`${uid}-name`} type="text" className={inputClass} autoComplete="name" value={v.name} disabled={busy}
-                required aria-required="true" aria-invalid={shown("name") ? true : undefined}
+                required aria-invalid={shown("name") ? true : undefined}
                 aria-describedby={shown("name") ? `${uid}-name-error` : undefined}
                 onChange={(e) => set({ name: e.target.value })} onBlur={() => blur("name")} />
             </TextField>
 
             <TextField id={`${uid}-email`} label="Email" hint="We use it to create your demo account." error={shown("email")}>
               <input id={`${uid}-email`} type="email" className={inputClass} autoComplete="email" inputMode="email" value={v.email} disabled={busy}
-                required aria-required="true" aria-invalid={shown("email") ? true : undefined}
+                required aria-invalid={shown("email") ? true : undefined}
                 aria-describedby={[`${uid}-email-hint`, shown("email") ? `${uid}-email-error` : null].filter(Boolean).join(" ")}
                 onChange={(e) => set({ email: e.target.value })} onBlur={() => blur("email")} />
             </TextField>
@@ -165,7 +165,7 @@ export default function DemoDetailsPage({ onStarted, onBack }: { onStarted: () =
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p id={`${uid}-reason`} className="text-sm text-slate-700" aria-live="polite">{blocked ? blocker : ""}</p>
-            <button type="submit" className="btn btn-primary min-h-10 px-5 font-semibold sm:shrink-0"
+            <button type="submit" className="btn btn-primary min-h-10 px-5 font-semibold sm:shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
               aria-disabled={blocked || busy ? true : undefined} aria-describedby={blocked ? `${uid}-reason` : undefined}
               disabled={busy}>
               {busy ? "Starting demo…" : "Start demo"}

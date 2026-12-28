@@ -4,8 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeDb, getDb } from "../src/lib/db/connection";
-import { countUsers } from "../src/lib/db/repositories/users";
-import { listLeads } from "../src/lib/db/repositories/leads";
+import { countUsers, findUserById } from "../src/lib/db/repositories/users";
+import { findLeadByDemoUser, listLeads } from "../src/lib/db/repositories/leads";
 import { effectiveTheme } from "../src/lib/theme";
 import { tempDir } from "./support/tempDb";
 
@@ -71,6 +71,31 @@ describe("demo sign-up requires the details", () => {
     expect(countUsers(getDb())).toBe(users + 1);
     const lead = listLeads(getDb(), { limit: 100, offset: 0 }).find((l) => l.demoUserId === user.id);
     expect(lead).toMatchObject({ name: "Asha Verma", email: "asha@example.com", phone: "+919876543210", willingness: "one_month", marketingConsent: false, source: "demo" });
+  });
+
+  it("stores the visitor's name, trimmed, as the demo user's name", async () => {
+    const res = await post({ ...complete, name: "  Ravi Kumar  ", email: "ravi@example.com" });
+    expect(res.status).toBe(200);
+    const { user } = await res.json();
+    expect(user.name).toBe("Ravi Kumar");
+    expect(findUserById(getDb(), user.id)?.name).toBe("Ravi Kumar");
+  });
+
+  it("saves the user name and the lead together, and a second visitor keeps their own name", async () => {
+    const a = await (await post({ ...complete, name: "Meera Iyer", email: "meera@example.com" })).json();
+    const b = await (await post({ ...complete, name: "Dev Shah", email: "dev@example.com" })).json();
+    expect(a.user.name).toBe("Meera Iyer");
+    expect(b.user.name).toBe("Dev Shah");
+    expect(findUserById(getDb(), a.user.id)?.name).toBe("Meera Iyer");
+    expect(findLeadByDemoUser(getDb(), a.user.id)?.name).toBe("Meera Iyer");
+    expect(findLeadByDemoUser(getDb(), b.user.id)?.name).toBe("Dev Shah");
+  });
+
+  it("rejects a name over 80 characters and creates no account", async () => {
+    const users = countUsers(getDb());
+    const res = await post({ ...complete, name: "a".repeat(81), email: "long@example.com" });
+    expect(res.status).toBe(422);
+    expect(countUsers(getDb())).toBe(users);
   });
 });
 
