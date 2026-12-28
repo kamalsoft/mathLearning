@@ -2,7 +2,7 @@
 
 ## 1. Project Overview & Target Context
  
-Build **Mental Math Atelier**, a standalone dark-mode Next.js learning application developed locally with Claude Code (not tied to `uppbuilder`). Ground the pedagogy in the **Trachtenberg system** (`https://en.wikipedia.org/wiki/Trachtenberg_system`): atomic right-to-left neighbor rules, leading-zero framing (`0413`), Eleven-Rule addition ticks, `mod 9` digit-sum verification, one-line `UT` multi-digit pairing, working-figure/NT division, squares, and hybrid shortcuts—using **local JSON-file storage only** (no database in scope).
+Build **Mental Math Atelier**, a standalone dark-mode Next.js learning application developed locally with Claude Code (not tied to `uppbuilder`). Ground the pedagogy in the **Trachtenberg system** (`https://en.wikipedia.org/wiki/Trachtenberg_system`): atomic right-to-left neighbor rules, leading-zero framing (`0413`), Eleven-Rule addition ticks, `mod 9` digit-sum verification, one-line `UT` multi-digit pairing, working-figure/NT division, squares, and hybrid shortcuts—using **local storage**: SQLite for the initial implementation (`data/mma.sqlite`, selected by `MMA_STORE=sqlite`), with the JSON files kept as a read-only archive. A fuller database comes later.
 
 ### Three Mandatory App Portions (Sequential Learning Flow)
 1. **Portion 1 — Learn (Logic, Components, Illustrations & Diagrams):** Mentoring-stage explanations, `0`-prefixed rule cards, worked 5-digit examples, embedded Mermaid flowcharts (Stages 1–5 + Tier 1/2/3 micro-diagrams), and `errorTag`-mapped remediation diagrams.
@@ -19,7 +19,7 @@ Model the core engine after Intuit's hook-driven plugin architecture (`https://i
   - `onAnswerValidate` (`Bail` / `Waterfall`): Runs deterministic grading + `mod 9` checks + `errorTag` classification.
   - `onStateReduce` (`Waterfall`): Merges grading feedback into `userState` and mastery gates.
   - `onRemediationSelect` (`Bail`): Picks the first matching `errorTag` micro-diagram or hint plugin.
-  - `onSessionPersist` (`Basic`): Triggers JSON-file writes and Doc Updater hooks.
+  - `onSessionPersist` (`Basic`): Triggers storage writes and Doc Updater hooks.
 - **Built-in Plugins:**
   - `Stage1RulesPlugin` (Tier 1 `×2, ×11, ×12`; Tier 2 `×5, ×6, ×7`; Tier 3 `×9, ×8, ×4, ×3`)
   - `Stage2VerificationPlugin` (Eleven Rule ticks + `mod 9` cross-check)
@@ -31,7 +31,7 @@ Model the core engine after Intuit's hook-driven plugin architecture (`https://i
   ### 2.1 End-to-End 5-Stage Progression
 ```mermaid
 flowchart LR
-    S1["Stage 1: Foundation<br/>Right-to-left neighbor rules<br/>Gate: >=90% on 5-digit"] --> S2["Stage 2: Verification & Addition<br/>Eleven Rule ticks + mod-9 check<br/>Gate: Check every drill"]
+    S1["Stage 1: Foundation<br/>Right-to-left neighbor rules<br/>Gate: 90% mastery over the last 20 drills, plus admin-set rules"] --> S2["Stage 2: Verification & Addition<br/>Eleven Rule ticks + mod-9 check<br/>Gate: Check every drill"]
     S2 --> S3["Stage 3: Multi-Digit UT<br/>One-line outside/inside pairs<br/>Ramp: 2x2 -> 3x2 -> 4x3"]
     S3 --> S4["Stage 4: Division & Squares<br/>Working figure, NT, (a+b)^2<br/>Left-to-right readout"]
     S4 --> S5["Stage 5: Expert Hybrid<br/>Zero-pen mental execution<br/>Factoring & complements"]
@@ -76,10 +76,10 @@ flowchart LR
         X8R["2(10-d)"] --> X8M["2(9-d)+n+c"] --> X8L["n-2+c"]
     end
     subgraph X4["x4"]
-        X4R["2(10-d)+5*"] --> X4M["2(9-d)+floor(n/2)+5*+c"] --> X4L["floor(n/2)-1+c"]
+        X4R["(10-d)+5*"] --> X4M["2(9-d)+floor(n/2)+5*+c"] --> X4L["floor(n/2)-1+c"]
     end
     subgraph X3["x3"]
-        X3R["2(10-d)+5*"] --> X3M["2(9-d)+floor(n/2)+5*+c"] --> X3L["floor(n/2)-2+c"]
+        X3R["(10-d)+5*"] --> X3M["2(9-d)+floor(n/2)+5*+c"] --> X3L["floor(n/2)-2+c"]
     end
 ```
 
@@ -112,24 +112,26 @@ The plugin architecture (Intuit Hooks pattern) and its kernel hooks are specifie
 
 ---
 
-## 4. Tech Stack & Storage Spec (No Database)
+## 4. Tech Stack & Storage Spec
 - **Framework:** Next.js (App Router, TypeScript, Tailwind CSS, dark-mode default `#0B0F17` / `#131A26`).
 - **Diagrams:** Mermaid client renderer with error fallback for all stage, tier, and `errorTag` micro-diagrams.
-- Storage (DB Out of Scope):
+- Storage: SQLite (`data/mma.sqlite`, initial implementation) behind `MMA_STORE`; JSON files are the archive. Data files other than `user-state.json`, `curriculum-progress.json`, `quiz-attempts.json`, `session-logs.json` are created on demand.
     - Server/dev JSON files under data/ (user-state.json, curriculum-progress.json, quiz-attempts.json, session-logs.json) via atomic temp-file + rename Route Handlers (src/app/api/state/route.ts, src/app/api/report/route.ts).
     - Client mirror: Versioned localStorage adapter (trachtenberg_studio_v1) with schema migration.
-- **Persistence (DB Out of Scope):**
+- **Persistence:**
   - Primary server/dev store: JSON files under `data/` (`user-state.json`, `curriculum-progress.json`, `quiz-attempts.json`, `session-logs.json`) read/written via Next.js Route Handlers (`src/app/api/state/route.ts`, `src/app/api/report/route.ts`) using temp-file + rename atomic writes.
   - Client mirror: Versioned `localStorage` adapter (`trachtenberg_studio_v1`, same key as above) with schema migration for offline/browser resilience.
 
 ---
+
+- **Landing page** is always Light. The app theme (Light, Dark, System) is chosen in Settings and saved on the account.
 
 ## 5. Trachtenberg Mentoring Stages & Portion 3 Improvisations Rhythm
 - **Stage 1 (Foundation — Right-to-Left with Leading `0`):**
   - Tier 1 (Additive): `×2`, `×11`, `×12`.
   - Tier 2 (Half Neighbor, drop `.5`, `+5` if current digit `d` is odd): `×5`, `×6`, `×7`.
   - Tier 3 (Subtraction & Complements): `×9`, `×8`, `×4`, `×3` (explicitly distinguish `10-d` vs `9-d`, `2×` multipliers, and leading-`0` offsets).
-  - Gate: `>= 90%` accuracy on 5-digit numbers before unlocking next rule.
+  - Gate: `>= 90%` mastery over the last 20 drills per skill, plus the admin-set per-stage rules in `src/lib/rules.ts`, before unlocking the next skill.
 - **Stage 2 (Fast Verification & Addition):** Eleven Rule (tick at `>= 11`, `total = ticks*11 + remainder`) + `mod 9` digit-sum check on every subsequent drill.
 - **Stage 3 (General Multi-Digit):** One-line Two-Finger (`UT`) method and moving outside/inside pairs (`2×2` → `3×2` → `4×3`).
 - **Stage 4 (Division & Squares):** Working-figure subtraction, NT speed division, and algebraic squaring/roots.
@@ -152,7 +154,7 @@ Upgrade the final Report stage beyond a static score screen:
 Claude Code must execute these three skills at **every** stage (Portions 1, 2, 3 and every hook/plugin milestone):
 1. **Token Management Skill:** Keep context lean—read only targeted files/diffs, summarize completed stages into compact state notes, avoid pasting full JSON dumps when schemas are unchanged, and batch independent edits/searches.
 2. **Memory Management Skill:** Maintain concise durable facts in `docs/memory/session-context.md` (active stage, unlocked rules, open `errorTags`, architectural decisions) and sync with `data/user-state.json` without inventing unverified state.
-3. **Doc Updater Skill:** After every feature, schema, plugin, or quiz change, update `docs/architecture.md`, `docs/stages-matrix.md`, and `data/README.md` (plus relevant Mermaid diagrams) in the same turn so docs never drift from code.
+3. **Doc Updater Skill:** After every feature, schema, plugin, or quiz change, update `docs/architecture.md`, `docs/stages-matrix.md`, `data/README.md`, and `docs/database/` (plus relevant Mermaid diagrams) in the same turn so docs never drift from code.
 
 ---
 

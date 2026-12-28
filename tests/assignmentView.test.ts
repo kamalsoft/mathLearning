@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { initialState } from "@/lib/state";
 import { buildAssignment } from "@/lib/assignments";
-import { assignmentWorksheet, awaitingReviewCount, errorTagLabel, learnerSheet, percentSeries } from "@/lib/assignmentView";
+import { awaitingReviewCount, errorTagLabel, learnerSheet, learnerWorksheet, percentSeries, worksheetFromKey } from "@/lib/assignmentView";
 
 const NOW = new Date("2026-12-28T10:00:00.000Z");
 const assignment = buildAssignment({ state: initialState(NOW), count: 6, seed: 42, now: NOW });
@@ -24,11 +24,29 @@ describe("learnerSheet", () => {
   });
 });
 
-describe("assignmentWorksheet", () => {
-  it("keeps the answers, which only the PDF answer key uses", () => {
-    const ws = assignmentWorksheet(assignment);
-    expect(ws.items.map((i) => i.answer)).toEqual(assignment.items.map((i) => i.answer));
+describe("worksheetFromKey", () => {
+  it("builds answer-key pages from key data, with every answer present", () => {
+    const key = {
+      id: assignment.id,
+      title: assignment.title,
+      items: assignment.items.map(({ n, skill, prompt, answer }) => ({ n, skill, prompt, answer })),
+    };
+    const ws = worksheetFromKey(key, assignment.seed);
     expect(ws.seed).toBe(assignment.seed);
+    expect(ws.items.map((i) => i.answer)).toEqual(assignment.items.map((i) => i.answer));
+    expect(ws.items.every((i) => typeof i.answer === "string" && i.answer.length > 0)).toBe(true);
+  });
+});
+
+describe("learnerWorksheet", () => {
+  it("has no answer property on any item, so the learner PDF cannot print one", () => {
+    const ws = learnerWorksheet(learnerSheet(assignment));
+    expect(ws.items.length).toBe(assignment.items.length);
+    for (const item of ws.items) {
+      expect("answer" in item).toBe(false);
+      expect(Object.keys(item).sort()).toEqual(["n", "prompt"]);
+    }
+    expect(JSON.stringify(ws)).not.toMatch(/"answer"|"spec"/);
   });
 });
 

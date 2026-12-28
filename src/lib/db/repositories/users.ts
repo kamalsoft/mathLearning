@@ -1,21 +1,22 @@
 // Accounts. Only this module and its siblings in repositories/ run SQL. Column lists are explicit; password_hash is read here only.
 import type { Db } from "../connection";
-import type { Profile, Role, User, UserStatus } from "../../auth/userStore";
+import type { Profile, PublicUser, Role, User, UserStatus } from "../../auth/userStore";
+import type { ThemeChoice } from "../../theme";
 import type { OAuthProvider } from "../../auth/oauthConfig";
 
 interface PublicRow {
   id: string; email: string; name: string; role: Role; status: UserStatus;
   group_name: string | null; is_demo: number; age_band: Profile["ageBand"]; study_level: Profile["studyLevel"];
-  goal: string; daily_minutes: number; timezone: string; reminders: number; created_at: string; last_sign_in_at: string | null;
+  goal: string; daily_minutes: number; timezone: string; reminders: number; created_at: string; last_sign_in_at: string | null; theme: ThemeChoice;
 }
 interface Row extends PublicRow { password_hash: string; social_only: number }
 
-const PUBLIC_COLS = "id, email, name, role, status, group_name, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, last_sign_in_at";
+const PUBLIC_COLS = "id, email, name, role, status, group_name, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, last_sign_in_at, theme";
 const COLS = `${PUBLIC_COLS}, password_hash, social_only`;
 
-const toPublicUser = (r: PublicRow): Omit<User, "passwordHash"> => ({
+const toPublicUser = (r: PublicRow): PublicUser => ({
   id: r.id, email: r.email, name: r.name, role: r.role, status: r.status,
-  group: r.group_name, isDemo: r.is_demo === 1, lastSignInAt: r.last_sign_in_at, createdAt: r.created_at,
+  group: r.group_name, isDemo: r.is_demo === 1, lastSignInAt: r.last_sign_in_at, createdAt: r.created_at, theme: r.theme,
   profile: {
     ageBand: r.age_band, studyLevel: r.study_level, goal: r.goal, dailyMinutes: r.daily_minutes,
     timezone: r.timezone, reminders: r.reminders === 1,
@@ -30,7 +31,7 @@ export function listUsers(db: Db): User[] {
 }
 
 // Admin list: no password_hash column is read at all.
-export function listUserRows(db: Db): Omit<User, "passwordHash">[] {
+export function listUserRows(db: Db): PublicUser[] {
   return (db.prepare(`SELECT ${PUBLIC_COLS} FROM users ORDER BY rowid`).all() as PublicRow[]).map(toPublicUser);
 }
 
@@ -72,11 +73,11 @@ export function countUsers(db: Db): number {
 export function insertUser(db: Db, u: User): void {
   db.transaction(() => {
     if (u.group) db.prepare("INSERT OR IGNORE INTO groups (name) VALUES (?)").run(u.group);
-    db.prepare(`INSERT INTO users (${COLS}) VALUES (@id, @email, @name, @role, @status, @group_name, @is_demo, @age_band, @study_level, @goal, @daily_minutes, @timezone, @reminders, @created_at, @last_sign_in_at, @password_hash, @social_only)`).run({
+    db.prepare(`INSERT INTO users (${COLS}) VALUES (@id, @email, @name, @role, @status, @group_name, @is_demo, @age_band, @study_level, @goal, @daily_minutes, @timezone, @reminders, @created_at, @last_sign_in_at, @theme, @password_hash, @social_only)`).run({
       id: u.id, email: u.email, name: u.name, password_hash: u.passwordHash, role: u.role, status: u.status ?? "approved",
       group_name: u.group ?? null, is_demo: u.isDemo ? 1 : 0, age_band: u.profile.ageBand, study_level: u.profile.studyLevel,
       goal: u.profile.goal, daily_minutes: u.profile.dailyMinutes, timezone: u.profile.timezone, reminders: u.profile.reminders ? 1 : 0,
-      created_at: u.createdAt, last_sign_in_at: u.lastSignInAt ?? null, social_only: u.socialOnly ? 1 : 0,
+      created_at: u.createdAt, last_sign_in_at: u.lastSignInAt ?? null, theme: u.theme ?? "system", social_only: u.socialOnly ? 1 : 0,
     });
   })();
 }
@@ -95,6 +96,16 @@ export function updateAccess(db: Db, u: Pick<User, "id" | "role" | "status" | "g
       id: u.id, role: u.role, status: u.status ?? "approved", group_name: u.group ?? null, is_demo: u.isDemo ? 1 : 0,
     });
   })();
+}
+
+// Demo accounts oldest first. Uses the partial index users_demo_created (migration 006); the test checks the plan.
+export const DEMO_LIST_SQL = "SELECT id, created_at AS createdAt FROM users WHERE is_demo = 1 ORDER BY created_at";
+export function listDemoUsers(db: Db): { id: string; createdAt: string }[] {
+  return db.prepare(DEMO_LIST_SQL).all() as { id: string; createdAt: string }[];
+}
+
+export function setTheme(db: Db, id: string, theme: ThemeChoice): void {
+  db.prepare("UPDATE users SET theme = @theme WHERE id = @id").run({ id, theme });
 }
 
 export function setLastSignIn(db: Db, id: string, at: string): void {

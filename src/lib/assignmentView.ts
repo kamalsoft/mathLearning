@@ -2,8 +2,8 @@
 import type { ErrorTag } from "@/core/types";
 import type { SkillId } from "./skills";
 import type { WeekPoint } from "./progressSeries";
-import type { Assignment, AssignmentItem, Submission, UploadRecord } from "./assignmentTypes";
-import type { Worksheet } from "./worksheet";
+import type { Assignment, Submission, UploadRecord } from "./assignmentTypes";
+import type { PdfWorksheet } from "./worksheetPdf";
 
 // Shapes returned by GET and POST routes: the stored upload file name is replaced by hasUpload.
 export type ClientSubmission = Omit<Submission, "upload"> & { upload: (Omit<UploadRecord, "file"> & { hasUpload: true }) | null };
@@ -23,9 +23,17 @@ export function learnerSheet(a: Assignment): LearnerSheet {
   };
 }
 
-// PDF builder shape (includes answers, used only when the teacher toggles the answer key on).
-export function assignmentWorksheet(a: Assignment): Worksheet {
-  return { title: a.title, seed: a.seed, items: a.items as AssignmentItem[] };
+// Answer-key data from the admin-only GET /api/assignments/[id]/key route. Learners never receive answers.
+export interface AnswerKeyData { id: string; title: string; items: { n: number; skill: SkillId; prompt: string; answer: string }[] }
+
+// Admin PDF: the sheet plus answer-key pages built from key data.
+export function worksheetFromKey(key: AnswerKeyData, seed: number): PdfWorksheet {
+  return { title: key.title, seed, items: key.items.map((it) => ({ n: it.n, prompt: it.prompt, answer: it.answer })) };
+}
+
+// Learner PDF: prompts only. Items carry no answer property at all.
+export function learnerWorksheet(sheet: LearnerSheet): PdfWorksheet {
+  return { title: sheet.title, seed: sheet.seed, items: sheet.items.map(({ n, prompt }) => ({ n, prompt })) };
 }
 
 // One point per submission, oldest first. `label` is the submission date and time to the minute.

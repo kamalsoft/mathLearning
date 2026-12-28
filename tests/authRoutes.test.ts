@@ -139,6 +139,21 @@ describe("me, signout and profile", () => {
     expect((await patchMe(json("/api/auth/me", "PATCH", { profile: { dailyMinutes: 99 } }, cookie))).status).toBe(422);
   });
 
+  it("PATCH /me sets the theme alone or with other fields; a bad value is 422 with a field error", async () => {
+    const { cookie } = await join("theme@example.com");
+    expect((await (await me(get("/api/auth/me", cookie))).json()).user.theme).toBe("system");
+    const dark = await patchMe(json("/api/auth/me", "PATCH", { theme: "dark" }, cookie));
+    expect(dark.status).toBe(200);
+    expect((await dark.json()).user.theme).toBe("dark");
+    const both = await patchMe(json("/api/auth/me", "PATCH", { theme: "light", name: "Theme Name" }, cookie));
+    expect(both.status).toBe(200);
+    expect((await both.json()).user).toMatchObject({ theme: "light", name: "Theme Name" });
+    const bad = await patchMe(json("/api/auth/me", "PATCH", { theme: "sepia" }, cookie));
+    expect(bad.status).toBe(422);
+    expect((await bad.json()).fields.theme).toBeTruthy();
+    expect((await (await me(get("/api/auth/me", cookie))).json()).user.theme).toBe("light");
+  });
+
   it("signout destroys the session", async () => {
     const { cookie } = await join("out@example.com");
     await signout(json("/api/auth/signout", "POST", {}, cookie));

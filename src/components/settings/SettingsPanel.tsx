@@ -6,7 +6,7 @@ import { Field, FormStatus } from "@/components/auth/Field";
 import ProfileFields from "@/components/auth/ProfileFields";
 import Inbox from "@/components/messages/Inbox";
 import { valuesFromUser, validateProfileForm, type ProfileFormValues } from "@/lib/profileForm";
-import { prefersDark, readStoredTheme, resolveTheme, saveTheme, type EffectiveTheme, type ThemeChoice } from "@/lib/theme";
+import { resolveTheme, saveTheme, type EffectiveTheme, type ThemeChoice } from "@/lib/theme";
 
 // One line per setting: what it changes.
 const EXPLAIN = {
@@ -24,25 +24,52 @@ const THEME_OPTIONS: { value: ThemeChoice; label: string; text: string }[] = [
   { value: "system", label: "System", text: "Follows your device's light or dark setting." },
 ];
 
-// Stored in this browser only, so the choice does not follow the account to other devices.
+// The choice is saved on the account (PATCH /api/auth/me). localStorage gets a copy for the pre-paint script.
 function AppearanceSection() {
   const uid = useId();
-  const [choice, setChoice] = useState<ThemeChoice>("system");
+  const { user, refresh } = useAuth();
+  const account: ThemeChoice = user?.theme ?? "system";
+  const [choice, setChoice] = useState<ThemeChoice>(account);
   const [effective, setEffective] = useState<EffectiveTheme>("dark");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Show the account's theme on load and after any save, and keep the browser copy in step.
+  useEffect(() => {
+    setChoice(account);
+    saveTheme(account);
+  }, [account]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const sync = () => setEffective(resolveTheme(readStoredTheme(), mq.matches));
-    setChoice(readStoredTheme());
+    const sync = () => setEffective(resolveTheme(choice, mq.matches));
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, []);
+  }, [choice]);
 
-  function pick(next: ThemeChoice) {
-    setChoice(next);
-    saveTheme(next);
-    setEffective(resolveTheme(next, prefersDark()));
+  async function pick(next: ThemeChoice) {
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ theme: next }),
+      });
+      if (!res.ok) {
+        const body = (await res.json().catch(() => ({}))) as { error?: string };
+        // The selection stays on the previous choice.
+        setError(body.error ?? `Could not save the theme (HTTP ${res.status}).`);
+        return;
+      }
+      setChoice(next);
+      saveTheme(next);
+      await refresh();
+    } catch {
+      setError("Could not reach the server. The theme is not changed.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -52,13 +79,14 @@ function AppearanceSection() {
         {THEME_OPTIONS.map((o) => (
           <label key={o.value} className={`flex min-h-10 cursor-pointer flex-col gap-1 rounded-lg p-3 ring-1 ${choice === o.value ? "bg-sky-500/20 ring-sky-400/40" : "ring-white/10 hover:bg-white/5"}`}>
             <span className="flex items-center gap-2 text-sm font-medium text-slate-200">
-              <input type="radio" name={`${uid}-theme`} value={o.value} checked={choice === o.value} onChange={() => pick(o.value)} className="h-4 w-4 accent-sky-500" />
+              <input type="radio" name={`${uid}-theme`} value={o.value} checked={choice === o.value} disabled={busy} onChange={() => pick(o.value)} className="h-4 w-4 accent-sky-500" />
               {o.label}
             </span>
             <span className="text-xs text-slate-400">{o.text}</span>
           </label>
         ))}
       </div>
+      {error && <p role="alert" className="mt-3 text-xs text-rose-300">{error}</p>}
       <p className="mt-3 text-xs text-slate-400" aria-live="polite">Showing: <span className="text-slate-200">{effective === "dark" ? "Dark" : "Light"}</span> theme. The landing and levels pages always use Light.</p>
     </div>
   );

@@ -8,20 +8,21 @@ const item = (skill: SkillId, correct: boolean, latencyMs: number, errorTag: str
   ({ skill, correct, latencyMs, errorTag, expected, submitted: correct ? expected : "0" + expected.slice(1) });
 
 // Two fixed quiz attempts (the second builds on the first's delta fields), so the attempt history is never empty.
-export function demoSeedAttempts(now: Date): AttemptSummary[] {
+// attempts.id is a global primary key, so the ids carry the user id: two demo visitors never collide.
+export function demoSeedAttempts(now: Date, userId: string): AttemptSummary[] {
   const at = now.toISOString();
   const first = summarizeAttempt([
     item("x2", true, 2100, null, "2468"),
     item("x11", false, 3900, "wrong_rule_formula", "1518"),
     item("x5", true, 3300, null, "3145"),
     item("eleven_add", false, 4600, "missed_odd_plus_5", "2857"),
-  ], null, at, "att_demo_1");
+  ], null, at, `att_demo_${userId}_1`);
   const second = summarizeAttempt([
     item("x2", true, 1900, null, "3570"),
     item("x11", true, 2800, null, "1518"),
     item("x5", true, 3000, null, "4023"),
     item("eleven_add", true, 3700, null, "2857"),
-  ], first, at, "att_demo_2");
+  ], first, at, `att_demo_${userId}_2`);
   return [first, second];
 }
 

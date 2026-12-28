@@ -23,7 +23,7 @@ afterEach(() => { t?.close(); t = null; });
 const profile = { ageBand: "18-24" as const, studyLevel: "college" as const, goal: "speed", dailyMinutes: 20, timezone: "Europe/London", reminders: true };
 const newUser = (db: TempDb["db"], n: number, extra: { role?: "admin" | "learner"; group?: string | null; isDemo?: boolean; status?: "pending" | "approved" | "rejected" } = {}) => {
   const u = { id: ulid(n), email: `u${n}@example.io`, name: `U${n}`, passwordHash: "scrypt-hash", role: extra.role ?? "learner", status: extra.status ?? "approved",
-    group: extra.group ?? null, isDemo: extra.isDemo ?? false, createdAt: "2026-01-01T00:00:00.000Z", lastSignInAt: null, profile };
+    group: extra.group ?? null, isDemo: extra.isDemo ?? false, createdAt: "2026-01-01T00:00:00.000Z", lastSignInAt: null, theme: "system" as const, profile };
   insertUser(db, u);
   return u;
 };

@@ -10,6 +10,7 @@ import { getDb, inTransaction, sqliteStore, type Db } from "../db/connection";
 import { ImportError, importJson } from "../db/importJson";
 import * as repo from "../db/repositories/users";
 import type { OAuthProvider } from "./oauthConfig";
+import { isThemeChoice, type ThemeChoice } from "../theme";
 
 export type Role = "admin" | "learner";
 export const AGE_BANDS = ["under-13", "13-17", "18-24", "25-44", "45+"] as const;
@@ -40,6 +41,8 @@ export interface User {
   // Social sign-in: linked provider accounts, and true when the account was created by a provider (password sign-in refused).
   identities?: { provider: OAuthProvider; providerUserId: string }[];
   socialOnly?: boolean;
+  // Optional so accounts written before migration 006 load unchanged: missing theme = system.
+  theme?: ThemeChoice;
 }
 
 export const effectiveStatus = (u: { status?: UserStatus }): UserStatus => u.status ?? "approved";
@@ -50,7 +53,7 @@ export const DEMO_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const DEMO_MAX_ACCOUNTS = 200;
 
 export type UserStatus = "pending" | "approved" | "rejected";
-export type PublicUser = Omit<User, "passwordHash">;
+export type PublicUser = Omit<User, "passwordHash" | "theme"> & { theme: ThemeChoice };
 export type FieldErrors = Record<string, string>;
 
 interface UsersFile { schemaVersion: 1; users: User[] }
@@ -63,7 +66,7 @@ export class AccountError extends Error {
   }
 }
 
-export const toPublic = ({ passwordHash: _hash, identities: _ids, socialOnly: _so, ...rest }: User): PublicUser => rest;
+export const toPublic = ({ passwordHash: _hash, identities: _ids, socialOnly: _so, theme, ...rest }: User): PublicUser => ({ ...rest, theme: theme ?? "system" });
 
 export function isValidTimezone(tz: string): boolean {
   try {
@@ -145,7 +148,8 @@ export function validateStoredUser(u: unknown): u is User {
     (x.isDemo === undefined || typeof x.isDemo === "boolean") &&
     (x.lastSignInAt === undefined || x.lastSignInAt === null || typeof x.lastSignInAt === "string") &&
     (x.socialOnly === undefined || typeof x.socialOnly === "boolean") &&
-    (x.identities === undefined || (Array.isArray(x.identities) && x.identities.every(isStoredIdentity)));
+    (x.identities === undefined || (Array.isArray(x.identities) && x.identities.every(isStoredIdentity))) &&
+    (x.theme === undefined || isThemeChoice(x.theme));
 }
 
 export function loadUsers(): User[] {
@@ -262,9 +266,9 @@ function inheritLegacyJson(db: Db, adminId: string): void {
   }
 }
 
-// Updates the signed-in user's own name and/or profile. Role and email cannot be changed here.
-export function updateUser(id: string, patch: { name?: unknown; profile?: unknown }): Promise<PublicUser> {
-  return serialize(() => {
+// Updates the signed-in user's own name, profile and/or theme. Role and email cannot be changed here.
+export function updateUser(id: string, patch: { name?: unknown; profile?: unknown; theme?: unknown }): Promise<PublicUser> {
+  return serialize(() => inTransaction(() => {
     const all = loadUsers();
     const user = all.find((u) => u.id === id);
     if (!user) throw new AccountError("Sign in required", 401);
@@ -273,13 +277,18 @@ export function updateUser(id: string, patch: { name?: unknown; profile?: unknow
     const profile = patch.profile === undefined
       ? user.profile
       : parseProfile(typeof patch.profile === "object" && patch.profile !== null ? { ...user.profile, ...patch.profile } : patch.profile, fields);
+    if (patch.theme !== undefined && !isThemeChoice(patch.theme)) fields.theme = "theme must be light, dark or system";
     if (Object.keys(fields).length > 0 || name === null || profile === null) throw new AccountError("Please fix the highlighted fields.", 422, fields);
+    const theme = isThemeChoice(patch.theme) ? patch.theme : (user.theme ?? "system");
     user.name = name;
     user.profile = profile;
-    if (sqliteStore()) repo.updateProfile(getDb(), id, name, profile);
-    else writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: all });
+    user.theme = theme;
+    if (sqliteStore()) {
+      repo.updateProfile(getDb(), id, name, profile);
+      repo.setTheme(getDb(), id, theme);
+    } else writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: all });
     return toPublic(user);
-  });
+  }));
 }
 
 // Stamps the last successful sign-in. Runs on the same queue as every other write.
@@ -352,15 +361,17 @@ export function updateUserByAdmin(actorId: string, targetId: string, patch: Admi
   }));
 }
 
-// One new demo account per visitor. In the same queue step, demo accounts older than 24 hours are removed, then the oldest
-// demo accounts until there is room for this one under DEMO_MAX_ACCOUNTS. Returns the removed ids so the caller can clear their sessions and data.
+// Demo accounts to remove before adding one: older than 24 hours, then the oldest until there is room under DEMO_MAX_ACCOUNTS.
+// Input must be sorted by createdAt, oldest first.
+function demoRemovals(demos: { id: string; createdAt: string }[], now: Date): string[] {
+  const expired = demos.filter((u) => now.getTime() - Date.parse(u.createdAt) > DEMO_MAX_AGE_MS);
+  const live = demos.filter((u) => !expired.includes(u));
+  return [...expired, ...live.slice(0, Math.max(0, live.length - DEMO_MAX_ACCOUNTS + 1))].map((u) => u.id);
+}
+
+// One new demo account per visitor. In the same queue step, demo accounts are pruned (see demoRemovals). Returns the removed ids so the caller can clear their sessions and data.
 export function createDemoUser(now: Date): Promise<{ user: PublicUser; removed: string[] }> {
   return serialize(async () => {
-    const all = loadUsers();
-    const demos = all.filter((u) => u.isDemo).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-    const expired = demos.filter((u) => now.getTime() - Date.parse(u.createdAt) > DEMO_MAX_AGE_MS);
-    const live = demos.filter((u) => !expired.includes(u));
-    const removed = [...expired, ...live.slice(0, Math.max(0, live.length - DEMO_MAX_ACCOUNTS + 1))].map((u) => u.id);
     const profile: Profile = { ageBand: "25-44", studyLevel: "self-taught", goal: "Try the demo", dailyMinutes: 15, timezone: "UTC", reminders: false };
     const user: User = {
       id: randomUUID(),
@@ -377,13 +388,19 @@ export function createDemoUser(now: Date): Promise<{ user: PublicUser; removed: 
       lastSignInAt: null,
     };
     if (sqliteStore()) {
-      inTransaction(() => {
-        repo.deleteDemoUsers(getDb(), removed);
-        repo.insertUser(getDb(), user);
+      // Listing and pruning share one transaction, so the count cannot change between them.
+      return inTransaction(() => {
+        const db = getDb();
+        const removed = demoRemovals(repo.listDemoUsers(db), now);
+        repo.deleteDemoUsers(db, removed);
+        repo.insertUser(db, user);
+        return { user: toPublic(user), removed };
       });
-    } else {
-      writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: [...all.filter((u) => !removed.includes(u.id)), user] });
     }
+    const all = loadUsers();
+    const demos = all.filter((u) => u.isDemo).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const removed = demoRemovals(demos, now);
+    writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: [...all.filter((u) => !removed.includes(u.id)), user] });
     return { user: toPublic(user), removed };
   });
 }

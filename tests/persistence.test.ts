@@ -9,6 +9,7 @@ import { migrateState } from "@/lib/migrate";
 import { validateLearnerState, readJsonBody, MAX_BODY_BYTES } from "@/lib/validateState";
 import { pickNewerState } from "@/components/StudioProvider";
 import { DATA_DIR, STATE_FILE, SESSION_LOG_FILE } from "@/lib/apiPaths";
+import { readAttempts } from "@/lib/userDataStore";
 import { PUT, GET } from "@/app/api/state/route";
 import { POST } from "@/app/api/report/route";
 
@@ -216,5 +217,21 @@ describe("defect 6: atomic writes and corrupt files", () => {
     expect(res.status).toBe(500);
     expect(await res.json()).toEqual({ error: "state file unreadable" });
     expect(fs.readFileSync(SESSION_LOG_FILE, "utf8")).toBe("{ not json");
+  });
+});
+
+describe("attempt ids", () => {
+  it("two quiz attempts recorded at the same instant get different ids and both persist", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    try {
+      const body = JSON.stringify({ kind: "quiz", items: [{ skill: "x2", correct: true, latencyMs: 900, errorTag: null, expected: "24", submitted: "24" }] });
+      const a = await (await POST(post(body))).json();
+      const b = await (await POST(post(body))).json();
+      expect(a.id).not.toBe(b.id);
+      expect(readAttempts(DATA_DIR).map((x) => x.id)).toEqual([a.id, b.id]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

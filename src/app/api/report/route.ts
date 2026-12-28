@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { StateFileError } from "@/lib/atomicJson";
 import { requireSection } from "@/lib/auth/guard";
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
       }
       const previous = readAttempts(auth.userDir).at(-1) ?? null;
       const now = new Date();
-      const summary = summarizeAttempt(body.items, previous, now.toISOString(), `att_${now.getTime()}`);
+      const summary = summarizeAttempt(body.items, previous, now.toISOString(), `att_${randomUUID()}`);
       appendAttempt(auth.userDir, summary);
       return NextResponse.json(summary);
     }

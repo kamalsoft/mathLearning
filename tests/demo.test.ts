@@ -50,7 +50,7 @@ describe("demo seed", () => {
     expect(validateLearnerState(s)).toBeNull();
     expect(s.unlocked).toEqual(expect.arrayContaining(["x2", "x11", "eleven_add"]));
     expect(s.skills.x2?.last20.length).toBe(20);
-    expect(demoSeedAttempts(FIXED)).toHaveLength(2);
+    expect(demoSeedAttempts(FIXED, "u-test")).toHaveLength(2);
   });
 
   it("is pure: the same now gives the same state every time", () => {
