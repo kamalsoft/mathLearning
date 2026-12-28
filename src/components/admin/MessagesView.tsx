@@ -1,8 +1,13 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Field, FormStatus } from "@/components/auth/Field";
+import { Field } from "@/components/auth/Field";
 import { BODY_MAX, TITLE_MAX, requestJson, validateMessageDraft, when, type AdminUser, type MessageDraft } from "@/lib/adminView";
+import PageHeader from "./ui/PageHeader";
+import StatCard, { StatGrid } from "./ui/StatCard";
+import StatusBadge from "./ui/StatusBadge";
+import EmptyState from "./ui/EmptyState";
+import Toast from "./ui/Toast";
 
 interface SentMessage {
   id: string; createdAt: string; title: string; body: string;
@@ -63,67 +68,78 @@ export default function MessagesView() {
   }
 
   return (
-    <div className="space-y-8">
-      <form onSubmit={send} noValidate className="space-y-5 rounded-xl bg-[#131a26] p-5 ring-1 ring-white/10" aria-labelledby={`${uid}-compose`}>
-        <h3 id={`${uid}-compose`} className="font-semibold text-slate-100">Compose a message</h3>
-        <FormStatus message={message?.text ?? null} tone={message?.tone ?? "ok"} />
-        <Field id={`${uid}-title`} label="Title" error={errors.title} hint={`${draft.title.length} of ${TITLE_MAX} characters`}>
-          {(a) => <input {...a} className="field w-full" value={draft.title} disabled={busy} onChange={(e) => patch({ title: e.target.value })} />}
-        </Field>
-        <Field id={`${uid}-body`} label="Message" error={errors.body} hint={`${draft.body.length} of ${BODY_MAX} characters`}>
-          {(a) => <textarea {...a} rows={5} className="field w-full" value={draft.body} disabled={busy} onChange={(e) => patch({ body: e.target.value })} />}
-        </Field>
-        <fieldset className="space-y-2">
-          <legend className="text-sm text-slate-200">Send to</legend>
-          <div className="flex flex-wrap gap-4">
-            {(["all", "group", "user"] as const).map((aud) => (
-              <label key={aud} className="flex min-h-10 items-center gap-2 text-sm text-slate-200">
-                <input type="radio" name={`${uid}-audience`} value={aud} checked={draft.audience === aud} disabled={busy}
-                  onChange={() => patch({ audience: aud })} />
-                {AUDIENCE_LABEL[aud]}
-              </label>
-            ))}
+    <div className="space-y-6">
+      <PageHeader title="Messages" description="Send a note to everyone, a group or one learner. Sent messages show how many have read them." />
+      <StatGrid>
+        <StatCard label="Sent" value={sent?.length ?? "…"} />
+        <StatCard label="Learners" value={learners.length} />
+        <StatCard label="Groups" value={groups.length} />
+      </StatGrid>
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
+        <form onSubmit={send} noValidate className="space-y-5 rounded-xl bg-[#131a26] p-5 ring-1 ring-white/10" aria-labelledby={`${uid}-compose`}>
+          <h4 id={`${uid}-compose`} className="font-semibold text-slate-100">Compose a message</h4>
+          <Field id={`${uid}-title`} label="Title" error={errors.title} hint={`${draft.title.length} of ${TITLE_MAX} characters`}>
+            {(a) => <input {...a} className="field w-full" value={draft.title} disabled={busy} onChange={(e) => patch({ title: e.target.value })} />}
+          </Field>
+          <Field id={`${uid}-body`} label="Message" error={errors.body} hint={`${draft.body.length} of ${BODY_MAX} characters`}>
+            {(a) => <textarea {...a} rows={5} className="field w-full" value={draft.body} disabled={busy} onChange={(e) => patch({ body: e.target.value })} />}
+          </Field>
+          <fieldset className="space-y-2">
+            <legend className="text-sm text-slate-200">Send to</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(["all", "group", "user"] as const).map((aud) => (
+                <label key={aud} className={`flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ring-1 ${draft.audience === aud ? "bg-sky-500/10 text-slate-100 ring-sky-400/40" : "text-slate-300 ring-white/10 hover:text-slate-100"}`}>
+                  <input type="radio" name={`${uid}-audience`} value={aud} checked={draft.audience === aud} disabled={busy}
+                    onChange={() => patch({ audience: aud })} />
+                  {AUDIENCE_LABEL[aud]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {draft.audience === "group" && (
+            <Field id={`${uid}-group`} label="Group" error={errors.group}>
+              {(a) => (
+                <select {...a} className="field min-h-10 w-full" value={draft.group} disabled={busy || groups.length === 0} onChange={(e) => patch({ group: e.target.value })}>
+                  <option value="">{groups.length ? "Choose a group" : "No groups yet"}</option>
+                  {groups.map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+              )}
+            </Field>
+          )}
+          {draft.audience === "user" && (
+            <Field id={`${uid}-user`} label="Learner" error={errors.userId}>
+              {(a) => (
+                <select {...a} className="field min-h-10 w-full" value={draft.userId} disabled={busy} onChange={(e) => patch({ userId: e.target.value })}>
+                  <option value="">Choose a learner</option>
+                  {learners.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
+                </select>
+              )}
+            </Field>
+          )}
+          <div className="flex justify-end">
+            <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Sending…" : "Send message"}</button>
           </div>
-        </fieldset>
-        {draft.audience === "group" && (
-          <Field id={`${uid}-group`} label="Group" error={errors.group}>
-            {(a) => (
-              <select {...a} className="field min-h-10 w-full" value={draft.group} disabled={busy || groups.length === 0} onChange={(e) => patch({ group: e.target.value })}>
-                <option value="">{groups.length ? "Choose a group" : "No groups yet"}</option>
-                {groups.map((g) => <option key={g} value={g}>{g}</option>)}
-              </select>
-            )}
-          </Field>
-        )}
-        {draft.audience === "user" && (
-          <Field id={`${uid}-user`} label="Learner" error={errors.userId}>
-            {(a) => (
-              <select {...a} className="field min-h-10 w-full" value={draft.userId} disabled={busy} onChange={(e) => patch({ userId: e.target.value })}>
-                <option value="">Choose a learner</option>
-                {learners.map((u) => <option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
-              </select>
-            )}
-          </Field>
-        )}
-        <div className="flex justify-end">
-          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Sending…" : "Send message"}</button>
-        </div>
-      </form>
+        </form>
 
-      <section aria-labelledby={`${uid}-sent`} className="space-y-3">
-        <h3 id={`${uid}-sent`} className="font-semibold text-slate-100">Sent messages</h3>
-        {sent === null ? <p className="text-slate-400">Loading…</p> : sent.length === 0 ? <p className="text-slate-400">No messages sent yet.</p> : (
-          <ul className="space-y-2">
-            {sent.map((m) => (
-              <li key={m.id} className="rounded-lg bg-[#131a26] p-3 text-sm ring-1 ring-white/10">
-                <p className="font-medium text-slate-100">{m.title}</p>
-                <p className="text-slate-300">{recipientName(m)} · {AUDIENCE_LABEL[m.audience]} · {when(m.createdAt)}</p>
-                <p className="text-slate-400">Read by {m.readBy.length} {m.readBy.length === 1 ? "learner" : "learners"}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        <section aria-labelledby={`${uid}-sent`} className="space-y-3">
+          <h4 id={`${uid}-sent`} className="font-semibold text-slate-100">Sent messages</h4>
+          {sent === null ? <p className="text-slate-400">Loading…</p> : sent.length === 0 ? <EmptyState title="No messages sent yet." hint="Messages you send appear here." /> : (
+            <ul className="space-y-2">
+              {sent.map((m) => (
+                <li key={m.id} className="space-y-1 rounded-lg bg-[#131a26] p-4 text-sm ring-1 ring-white/10">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium text-slate-100">{m.title}</p>
+                    <StatusBadge tone="neutral">{AUDIENCE_LABEL[m.audience]}</StatusBadge>
+                  </div>
+                  <p className="text-slate-300">{recipientName(m)} · {when(m.createdAt)}</p>
+                  <p className="text-slate-400">Read by {m.readBy.length} {m.readBy.length === 1 ? "learner" : "learners"}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+      <Toast message={message?.text ?? null} tone={message?.tone ?? "ok"} onDismiss={() => setMessage(null)} />
     </div>
   );
 }

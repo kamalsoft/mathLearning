@@ -13,6 +13,8 @@ export interface AssignmentItem {
   answer: string;
 }
 
+export type AssignmentTier = "easy" | "medium" | "hard";
+
 export interface Assignment {
   id: string;
   title: string;
@@ -21,6 +23,11 @@ export interface Assignment {
   seed: number;
   createdAt: string;
   items: AssignmentItem[];
+  // Tracking fields (migration 007). Optional so old JSON files stay valid; SQLite returns null for old rows.
+  templateId?: string | null;
+  periodKey?: string | null;     // rotation date, YYYY-MM-DD
+  tier?: AssignmentTier | null;
+  startedAt?: string | null;     // first open; set once
 }
 
 export interface SubmittedAnswer { n: number; submitted: string }
@@ -59,11 +66,14 @@ export interface Submission {
   upload: UploadRecord | null;
   status: "submitted" | "reviewed";
   teacher: TeacherReview;
+  durationSec?: number | null;   // submittedAt minus the assignment's startedAt, server-computed
 }
 
 export interface AssignmentRecord { assignment: Assignment; submissions: Submission[] }
 
-export interface AssignmentStore { schemaVersion: 1; assignments: AssignmentRecord[] }
+// templateHistory: JSON twin of assignment_template_history. Optional; never capped.
+export interface TemplateHistoryEntry { templateId: string; assignedAt: string }
+export interface AssignmentStore { schemaVersion: 1; assignments: AssignmentRecord[]; templateHistory?: TemplateHistoryEntry[] }
 
 export class AssignmentError extends Error {
   constructor(message: string, public readonly status: 400 | 404 | 413 | 422) {

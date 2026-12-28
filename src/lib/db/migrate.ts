@@ -9,6 +9,7 @@ import type { Db } from "./connection";
 export const MIGRATIONS_DIR = path.join(process.cwd(), "src", "lib", "db", "migrations");
 export const BACKUPS_KEEP = 14; // decision D6
 const BACKUP_NAME = /^\d{8}-\d{6}-before-\d{3}\.sqlite$/;
+const NEEDS_FK_OFF = /^-- runner: foreign_keys=off$/m; // opt-in header line for table rebuilds (see 008)
 
 export class MigrationError extends Error {
   constructor(message: string) {
@@ -83,10 +84,19 @@ export function migrate(db: Db, opts: MigrateOptions): MigrateResult {
 
   for (const m of pending) {
     if (hadApplied) backups.push(backupBefore(db, opts.backupDir, m.version, now));
-    db.transaction(() => {
-      db.exec(m.sql);
-      record.run(m.version, m.name, m.checksum, now.toISOString());
-    }).immediate();
+    // A table rebuild (008) drops a parent table: with foreign keys on, that DROP cascades into every child row.
+    // foreign_keys cannot change inside a transaction, so it is switched off here and checked before commit.
+    const fkOff = NEEDS_FK_OFF.test(m.sql);
+    if (fkOff) db.pragma("foreign_keys = OFF");
+    try {
+      db.transaction(() => {
+        db.exec(m.sql);
+        if (fkOff && (db.pragma("foreign_key_check") as unknown[]).length > 0) throw new MigrationError(`migration ${m.version} left foreign key violations`);
+        record.run(m.version, m.name, m.checksum, now.toISOString());
+      }).immediate();
+    } finally {
+      if (fkOff) db.pragma("foreign_keys = ON");
+    }
   }
 
   const check = db.pragma("quick_check", { simple: true });

@@ -1,7 +1,7 @@
 // GET: the answer key for one assignment. Admins only. Learners get 403 and never see answers.
 import { NextResponse } from "next/server";
 import { errorResponse, isUuid } from "@/lib/assignmentHttp";
-import { getAssignment } from "@/lib/assignmentStore";
+import { findAssignment } from "@/lib/assignmentStore";
 import { requireAdmin } from "@/lib/auth/guard";
 
 export const runtime = "nodejs";
@@ -13,8 +13,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { id } = await params;
   if (!isUuid(id)) return NextResponse.json({ error: "assignment id must be a UUID" }, { status: 400 });
   try {
-    const a = getAssignment(auth.userDir, id);
-    if (!a) return NextResponse.json({ error: "assignment not found" }, { status: 404 });
+    const found = findAssignment(id);
+    if (!found) return NextResponse.json({ error: "assignment not found" }, { status: 404 });
+    const a = found.assignment;
     return NextResponse.json({
       id: a.id,
       title: a.title,

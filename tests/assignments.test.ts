@@ -67,11 +67,15 @@ describe("buildAssignment", () => {
     expect(a).not.toEqual(c);
   });
 
-  it("round-robins over the assignment skills", () => {
+  it("uses every assignment skill and orders items from easy to complex (BUG-010)", () => {
     const multi = withUnlocked(["x2", "x11", "x12"]);
     const a = buildAssignment({ state: multi, count: 6, seed: 3, now: NOW });
-    expect(a.items.map((i) => i.skill)).toEqual(["x2", "x11", "x12", "x2", "x11", "x12"]);
-    expect(a.items[0].answer).toBe(String(Number(a.items[0].prompt.split(" ")[0]) * 2));
+    expect(new Set(a.items.map((i) => i.skill))).toEqual(new Set(["x2", "x11", "x12"]));
+    const digits = a.items.map((i) => i.prompt.replace(/\D/g, "").length);
+    expect(digits).toEqual([...digits].sort((x, y) => x - y));
+    expect(a.items.map((i) => i.n)).toEqual([1, 2, 3, 4, 5, 6]);
+    const x2 = a.items.find((i) => i.skill === "x2");
+    expect(x2?.answer).toBe(String(Number(x2?.prompt.split(" ")[0]) * 2));
   });
 });
 

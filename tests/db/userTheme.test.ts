@@ -46,7 +46,7 @@ describe("account theme (SQLite)", () => {
     t = openTempDb(false);
     const dir = path.join(t.dir, "to005");
     fs.mkdirSync(dir);
-    for (const f of fs.readdirSync(MIGRATIONS_DIR).filter((f) => !f.startsWith("006_"))) fs.copyFileSync(path.join(MIGRATIONS_DIR, f), path.join(dir, f));
+    for (const f of fs.readdirSync(MIGRATIONS_DIR).filter((f) => Number(f.slice(0, 3)) <= 5)) fs.copyFileSync(path.join(MIGRATIONS_DIR, f), path.join(dir, f));
     migrate(t.db, { backupDir: path.join(t.dir, "backups"), dir });
     t.db.prepare("INSERT INTO users (id, email, name, role, status, is_demo, age_band, study_level, goal, daily_minutes, timezone, reminders, created_at, password_hash) VALUES (?, 'old@example.io', 'Old', 'learner', 'approved', 0, '25-44', 'self-taught', '', 15, 'UTC', 0, '2026-01-01T00:00:00.000Z', 'hash')").run(ulid(9));
     migrate(t.db, { backupDir: path.join(t.dir, "backups") });
@@ -67,7 +67,7 @@ describe("account theme (SQLite)", () => {
     t = openTempDb(false);
     const dir = path.join(t.dir, "to005");
     fs.mkdirSync(dir);
-    for (const f of fs.readdirSync(MIGRATIONS_DIR).filter((f) => !f.startsWith("006_"))) fs.copyFileSync(path.join(MIGRATIONS_DIR, f), path.join(dir, f));
+    for (const f of fs.readdirSync(MIGRATIONS_DIR).filter((f) => Number(f.slice(0, 3)) <= 5)) fs.copyFileSync(path.join(MIGRATIONS_DIR, f), path.join(dir, f));
     migrate(t.db, { backupDir: path.join(t.dir, "backups"), dir });
     const before = t.db.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'users_one_demo'").all();
     expect(before).toHaveLength(1);

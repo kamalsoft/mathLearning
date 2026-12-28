@@ -2,8 +2,11 @@
 
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { DEFAULT_RULES, type RulesConfig, type StageRules } from "@/lib/rules";
-import { Field, FormStatus } from "@/components/auth/Field";
+import { Field } from "@/components/auth/Field";
 import { requestJson } from "@/lib/adminView";
+import PageHeader from "./ui/PageHeader";
+import LoadingState from "./ui/LoadingState";
+import Toast from "./ui/Toast";
 
 type NumericKey = "masteryThreshold" | "masteryWindow" | "minAttemptsPerSkill" | "modNineMinPercent" | "maxOpenErrorTagsPerStage";
 const FIELDS: { key: NumericKey; label: string; min: number; max: number; step: number; help: string }[] = [
@@ -21,14 +24,15 @@ export default function RulesView() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const dismiss = () => setMessage(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     void requestJson<RulesConfig>("/api/rules").then((r) => (r.ok ? setDraft(r.data) : setLoadError(r.error)));
   }, []);
 
-  if (loadError) return <p role="alert" className="text-rose-300">{loadError}</p>;
-  if (!draft) return <p className="text-slate-400" aria-live="polite">Loading rules…</p>;
+  if (loadError) return <p role="alert" className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-200 ring-1 ring-rose-400/30">{loadError}</p>;
+  if (!draft) return <LoadingState label="Loading rules…" />;
 
   const setField = (i: number, key: NumericKey, value: number) => {
     setDraft((d) => d && { ...d, stages: d.stages.map((s, j) => (j === i ? { ...s, [key]: value } : s)) as RulesConfig["stages"] });
@@ -48,12 +52,13 @@ export default function RulesView() {
 
   return (
     <form onSubmit={save} noValidate className="space-y-6">
-      <div className="space-y-2 rounded-lg bg-amber-500/10 p-3 text-sm text-amber-100 ring-1 ring-amber-400/30">
+      <PageHeader title="Level rules" description="Set how strictly each stage is graded before the next one opens."
+        actions={<button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Saving…" : "Save rules"}</button>} />
+      <div className="rounded-xl bg-amber-500/10 p-4 text-sm text-amber-100 ring-1 ring-amber-400/30">
         <p>Tightening these rules can lock learners on earlier skills. A higher threshold, a longer window or more attempts means learners need more drills before the next stage opens.</p>
       </div>
-      <FormStatus message={message?.text ?? null} tone={message?.tone ?? "ok"} />
       {DEFAULT_RULES.stages.map((def: StageRules, i) => (
-        <fieldset key={def.stage} className="space-y-4 rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+        <fieldset key={def.stage} className="space-y-4 rounded-xl bg-[#131a26] p-5 ring-1 ring-white/10">
           <legend className="px-1 font-semibold text-slate-100">Stage {def.stage}</legend>
           <div className="grid gap-4 sm:grid-cols-2">
             {FIELDS.map((f) => {
@@ -72,9 +77,7 @@ export default function RulesView() {
           </div>
         </fieldset>
       ))}
-      <div className="flex justify-end">
-        <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Saving…" : "Save rules"}</button>
-      </div>
+      <Toast message={message?.text ?? null} tone={message?.tone ?? "ok"} onDismiss={dismiss} />
     </form>
   );
 }

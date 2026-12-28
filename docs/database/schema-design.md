@@ -8,7 +8,7 @@ Some of these files are still changing (approvals, demo, path, messages). Fields
 designed in; re-check once those land (see §9).
 
 Single database file: `data/mma.sqlite` (plus `-wal`, `-shm`). Git-ignored. Contains password hashes.
-Code: `src/lib/db/` (see `docs/architecture.md` §5a). Migrations 001–006 are the files `src/lib/db/migrations/001_init.sql` … `006_user_theme.sql`. They are applied on first use of the SQLite store; `data/mma.sqlite` exists in this checkout. Migrations 005 and 006 are not described in §1 below; see `docs/architecture.md` §9 and `data/README.md`.
+Code: `src/lib/db/` (see `docs/architecture.md` §5a). Migrations 001–007 are the files `src/lib/db/migrations/001_init.sql` … `007_assignment_tracking.sql`. They are applied on first use of the SQLite store; `data/mma.sqlite` exists in this checkout. Migrations 005 and 006 are not described in §1 below; see `docs/architecture.md` §9 and `data/README.md`.
 
 ### Decisions applied (recorded defaults; SQLite is the current storage decision)
 - D1 `better-sqlite3` 12.11.1 (native build OK on this Mac, SQLite 3.53.2). No `node:sqlite` fallback was needed.
@@ -380,6 +380,35 @@ ORDER BY m.created_at DESC LIMIT 200;
 ```
 The learner query must never select `message_reads` rows of other users; the admin "readBy" view joins them.
 
+### Migration 007_assignment_tracking
+Adds the tracking fields for the six-month uniqueness rule, the rotation period, the tier and the completion time. Forward-only; no table is rebuilt and no existing row is changed.
+```sql
+ALTER TABLE assignments  ADD COLUMN template_id TEXT CHECK (template_id IS NULL OR length(template_id) BETWEEN 1 AND 64);
+ALTER TABLE assignments  ADD COLUMN period_key  TEXT CHECK (period_key IS NULL OR period_key GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]');
+ALTER TABLE assignments  ADD COLUMN tier        TEXT CHECK (tier IS NULL OR tier IN ('easy','medium','hard'));
+ALTER TABLE assignments  ADD COLUMN started_at  TEXT;   -- first open; set once (first write wins)
+ALTER TABLE submissions  ADD COLUMN duration_sec INTEGER CHECK (duration_sec IS NULL OR duration_sec BETWEEN 0 AND 86400);
+CREATE INDEX assignments_user_template ON assignments(user_id, template_id, created_at);
+CREATE TABLE assignment_template_history (
+  user_id     TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  template_id TEXT NOT NULL CHECK (length(template_id) BETWEEN 1 AND 64),
+  assigned_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, template_id, assigned_at)
+);
+```
+- `duration_sec` is computed by the server: `submitted_at` minus `started_at`, stored only when `started_at` exists and the result is 0 to 86400 (`durationSeconds` in `src/lib/assignmentTracking.ts`). Otherwise NULL.
+- `assignment_template_history` is the six-month record. A row is written with each template-based assignment (same transaction as the assignment insert). It is not capped: the 50-assignment trigger in `003` deletes only `assignments` rows. Rows leave only with the user (cascade). The window is read as `assigned_at >= now − 6 months`.
+- Old rows keep NULL in every new column. Repository reads return `null` for them.
+- Migration review: **pending DBA reviewer approval** (CAP decision: the cap trigger from 003 is deliberately unchanged).
+
+### Migration 009_leads_and_automations
+Demo-visitor leads, admin notification rules, and the outbox. Three new tables and one index on the outbox; no existing table is touched, so no rebuild and no runner header. Forward-only.
+- `leads`: `id`, `name`, `email` (CHECK lowercase, 3 to 254), `phone` (optional, 7 to 20), `willingness` (`now`, `one_month`, `three_months`, `exploring`), `marketing_consent` (0/1), `source` (`demo`), `demo_user_id`, `created_at`. `demo_user_id` has **no foreign key**: the lead outlives the 24-hour demo cleanup. Indexes `leads_created`, `leads_email`.
+- `notification_rules`: `trigger` (`lead_created`, `manual`), `audience` (`demo_leads`, `registered`, `all_leads`), `delay_minutes` (0 to 10080), `title`, `body`, `enabled`, timestamps.
+- `notification_outbox`: one row per message to send. `rule_id` references `notification_rules` with `ON DELETE SET NULL`, so history survives a deleted rule. `recipient_kind` (`lead`, `user`), `channel` (`in_app`, `email`, `sms`), `status` (`queued`, `sent`, `failed`, `cancelled`). Index `notification_outbox_due (status, due_at)` serves the due-queue query.
+- Nothing sends yet. The sender reads `listDueOutbox` and calls `markOutbox`.
+- Migration review: **pending DBA reviewer approval**.
+
 ## 2. Indexes by query pattern
 
 | Pattern (today's code) | Index / key |
@@ -431,7 +460,7 @@ Runner: `schema_migrations` tracks applied versions. At boot, if any migration i
    Then open the copy and run `PRAGMA quick_check`; fail the boot if it is not `ok`.
 3. Apply each pending migration in its own `BEGIN IMMEDIATE` … `COMMIT`, with an insert into `schema_migrations`.
 
-Order: `001_init` → `002_rules_path` → `003_assignments` → `004_messages` → `005_social_sign_in` (added later; adds `users.social_only` and `user_identities`) → `006_user_theme` (adds `users.theme`; drops `users_one_demo`, adds `users_demo_created`). 006 is the only migration that drops an index; no table is dropped.
+Order: `001_init` → `002_rules_path` → `003_assignments` → `004_messages` → `005_social_sign_in` (added later; adds `users.social_only` and `user_identities`) → `006_user_theme` (adds `users.theme`; drops `users_one_demo`, adds `users_demo_created`) → `007_assignment_tracking` (adds four `assignments` columns and `submissions.duration_sec`; creates `assignment_template_history`). 006 is the only migration that drops an index; no table is dropped.
 Later changes: new migration files only; never edit an applied file (checksum check catches it).
 Backups kept: last 14 (decision D6). They contain password hashes: same protection as the live file.
 

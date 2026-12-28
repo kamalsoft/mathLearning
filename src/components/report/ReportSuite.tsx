@@ -36,11 +36,19 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
   const snap = buildSnapshot(state, attempts, now);
 
   const firstRun = SKILL_ORDER.every((s) => (state.skills[s]?.attempts ?? 0) === 0);
+  // BUG-006: no practice yet means no metrics at all, only the empty state. Demo accounts are seeded with attempts.
+  if (firstRun && attempts.length === 0) {
+    return (
+      <section className="rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10" aria-labelledby="report-empty-title">
+        <h2 id="report-empty-title" className="text-lg font-semibold">No progress yet</h2>
+        <p className="mt-2 text-sm text-slate-400">Start a drill to see your report.</p>
+      </section>
+    );
+  }
 
   return (
     <div className="space-y-8">
       <BannerStack />
-      {firstRun && <p className="text-sm text-slate-400">Finish a drill to see your index.</p>}
       {has("index") && <BadgesPanel />}
       {has("index") && <section className="grid gap-4 lg:grid-cols-[220px_1fr]">
         <div className="rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">

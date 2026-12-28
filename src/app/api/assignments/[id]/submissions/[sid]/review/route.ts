@@ -1,6 +1,6 @@
 // PATCH { overall, items } — teacher's feedback on one submission. Sets status "reviewed".
 import { NextResponse } from "next/server";
-import { reviewSubmission } from "@/lib/assignmentStore";
+import { findAssignment, reviewSubmission } from "@/lib/assignmentStore";
 import { errorResponse, isUuid, publicSubmission } from "@/lib/assignmentHttp";
 import { requireAdmin } from "@/lib/auth/guard";
 import { readJsonBody } from "@/lib/validateState";
@@ -16,7 +16,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const read = await readJsonBody(request);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });
   try {
-    return NextResponse.json(publicSubmission(await reviewSubmission(auth.userDir, id, sid, read.body)));
+    // The learner's folder owns the assignment; the admin's own folder does not.
+    const found = findAssignment(id);
+    if (!found) return NextResponse.json({ error: "assignment not found" }, { status: 404 });
+    return NextResponse.json(publicSubmission(await reviewSubmission(found.userDir, id, sid, read.body)));
   } catch (err) {
     const res = errorResponse(err);
     if (res) return res;

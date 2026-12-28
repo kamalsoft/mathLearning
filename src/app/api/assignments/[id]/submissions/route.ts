@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { gradeSubmission } from "@/lib/assignments";
 import { addSubmission, getAssignment } from "@/lib/assignmentStore";
 import { saveUpload, removeUpload } from "@/lib/assignmentUpload";
+import { durationSeconds } from "@/lib/assignmentTracking";
 import { errorResponse, isUuid, MAX_UPLOAD_REQUEST_BYTES, parseAnswers, publicSubmission } from "@/lib/assignmentHttp";
 import { AssignmentError, type Submission } from "@/lib/assignmentTypes";
 import { requireSubmitting } from "@/lib/auth/guard";
@@ -42,10 +43,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       : null;
     uploadFile = upload?.file ?? null;
 
+    const submittedAt = new Date().toISOString();
     const submission: Submission = {
       id: randomUUID(),
       userId: auth.user.id,
-      submittedAt: new Date().toISOString(),
+      submittedAt,
+      durationSec: durationSeconds(assignment.startedAt, submittedAt),
       answers,
       score: grade.score,
       total: grade.total,

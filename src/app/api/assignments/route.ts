@@ -1,8 +1,8 @@
 // GET: the caller's assignments without answer keys. POST {action:"generate", count?, seed?}: build one from the caller's level.
 import { NextResponse } from "next/server";
-import { createStudioKernel } from "@/core/studio";
-import { buildAssignment, ASSIGNMENT_MAX_COUNT, ASSIGNMENT_MIN_COUNT } from "@/lib/assignments";
-import { createAssignment, loadAssignments } from "@/lib/assignmentStore";
+import { assignmentFromTemplate, assignmentLevel, assignmentSkills, ASSIGNMENT_MAX_COUNT, ASSIGNMENT_MIN_COUNT } from "@/lib/assignments";
+import { selectAssignment } from "@/lib/assignmentSelect";
+import { createAssignment, listTemplateHistory, loadAssignments } from "@/lib/assignmentStore";
 import { errorResponse, loadLearnerState, publicAssignment, publicSubmission } from "@/lib/assignmentHttp";
 import { loadPath } from "@/lib/pathStore";
 import { requireSection } from "@/lib/auth/guard";
@@ -29,6 +29,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireSection(request, "assignments");
   if (auth instanceof NextResponse) return auth;
+  // Demo visitors may view and print assignments but never generate them (BUG-001). Same refusal as requireSubmitting.
+  if (auth.user.isDemo) return NextResponse.json({ error: "Available after you sign up to the app", section: "assignments" }, { status: 403 });
   const read = await readJsonBody(request);
   if (!read.ok) return NextResponse.json({ error: read.error }, { status: read.status });
   const body = read.body as { action?: unknown; count?: unknown; seed?: unknown } | null;
@@ -47,7 +49,18 @@ export async function POST(request: Request) {
   try {
     const now = new Date();
     const state = loadLearnerState(auth.userDir, now);
-    const assignment = buildAssignment({ state, count: count as number | undefined, seed: seed as number, kernel: createStudioKernel(), now, path: loadPath() });
+    const path = loadPath();
+    // shortcut: a learner without a profile gets the most restrictive tier range (every real account has one).
+    const profile = auth.user.profile ?? { ageBand: "under-13" as const, studyLevel: "school" as const };
+    const selection = selectAssignment({
+      level: assignmentLevel(state, path),
+      unlockedSkills: assignmentSkills(state, path),
+      ageBand: profile.ageBand,
+      studyLevel: profile.studyLevel,
+      seed: seed as number,
+      excludeIds: listTemplateHistory(auth.userDir, now),
+    });
+    const assignment = assignmentFromTemplate({ selection, count: count as number | undefined, seed: seed as number, now });
     await createAssignment(auth.userDir, assignment);
     return NextResponse.json(publicAssignment(assignment));
   } catch (err) {

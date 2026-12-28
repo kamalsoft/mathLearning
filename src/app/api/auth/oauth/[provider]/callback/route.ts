@@ -37,6 +37,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ prov
     const status = effectiveStatus(result.user);
     if (status === "pending") return fail("pending");
     if (status === "rejected") return fail("rejected");
+    if (status === "paused") return fail("paused");
+    if (status === "disabled") return fail("disabled");
 
     const res = NextResponse.redirect(new URL("/", appBaseUrl()));
     await recordSignIn(result.user.id);

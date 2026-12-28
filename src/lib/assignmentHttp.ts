@@ -52,12 +52,19 @@ export function parseAnswers(raw: unknown): SubmittedAnswer[] {
 export function publicSubmission(s: Submission) {
   const { userId: _owner, perItem, ...rest } = s;
   const items = perItem.map(({ expected: _expected, ...item }) => item);
-  if (!s.upload) return { ...rest, perItem: items, upload: null };
+  // JSON records may omit durationSec; SQLite returns null. Same shape from both stores.
+  const base = { ...rest, durationSec: s.durationSec ?? null, perItem: items };
+  if (!s.upload) return { ...base, upload: null };
   const { file: _file, ...upload } = s.upload;
-  return { ...rest, perItem: items, upload: { ...upload, hasUpload: true as const } };
+  return { ...base, upload: { ...upload, hasUpload: true as const } };
 }
 
 // Learner-facing view of an assignment: the answer key is never sent. Teachers use the /key route.
 export function publicAssignment(a: Assignment) {
-  return { ...a, items: a.items.map(({ answer: _answer, ...item }) => item) };
+  // Tracking fields: JSON records may omit them; SQLite returns null. Both stores send null.
+  return {
+    ...a,
+    templateId: a.templateId ?? null, periodKey: a.periodKey ?? null, tier: a.tier ?? null, startedAt: a.startedAt ?? null,
+    items: a.items.map(({ answer: _answer, ...item }) => item),
+  };
 }

@@ -1,0 +1,53 @@
+// Help & FAQ content for /help. Answers are checked against the code paths named in the comments; keep them in step when rules change.
+export interface FaqItem { q: string; a: string }
+
+export const FAQ: FaqItem[] = [
+  {
+    q: "What is Mental Math Atelier?",
+    a: "A mental-maths trainer based on the Trachtenberg method. It has four parts: Learn (explanations and diagrams), Practice (timed drills), Assignments (printable sheets) and Report (your progress).",
+  },
+  {
+    q: "How do I try the demo?",
+    a: "Choose \"Try the demo\" on the home page and fill in the short form. No password is needed. The demo shows only the sections and items the administrator has switched on.",
+  },
+  {
+    q: "How long does a demo last?",
+    a: "Each time you start the demo you get a new demo account with sample progress. Demo accounts older than 24 hours are removed when the next demo starts, so demo progress is not kept.",
+  },
+  {
+    q: "Can demo visitors submit assignments?",
+    a: "No. Demo visitors can print or download sample sheets where the administrator allows it, but submitting or uploading an answer sheet is not offered in the demo.",
+  },
+  {
+    q: "How do I get an account?",
+    a: "Choose Sign up on the home page. New accounts wait for an administrator to approve them. You can sign in once your account is accepted.",
+  },
+  {
+    q: "Why can't I sign in?",
+    a: "Sign-in is blocked while your account is waiting for approval, was not approved, is paused, or is disabled. The sign-in message says which. Contact your administrator.",
+  },
+  {
+    q: "How do I move to the next skill or stage?",
+    a: "A skill is mastered when you have done the minimum number of drills and at least 90% of your last 20 drills are correct (the default targets). The next skill opens when the skill is mastered and the stage rules are met. The administrator can change these targets.",
+  },
+  {
+    q: "What does the \"Next:\" line in the header mean?",
+    a: "It names the skill that opens next and what your active skill still needs, for example how many of your last 20 drills must be right. It uses the targets the administrator has set.",
+  },
+  {
+    q: "What does \"Saved on this device\" mean?",
+    a: "Your progress is also kept in this browser. When the server cannot be reached, the header says it is saved on this device. It is sent to the server the next time a change is saved or the page reloads.",
+  },
+  {
+    q: "What does the Report show?",
+    a: "A composite index and badges, skill mastery, an error heatmap, regression and decay alerts (skills not practised for more than 72 hours, or below 85% accuracy, are flagged), assignment tracking and attempt history.",
+  },
+  {
+    q: "Where do I change the theme?",
+    a: "Open Settings and choose Appearance: Light, Dark or System. Your choice is saved to your account. The home page always uses the light theme.",
+  },
+  {
+    q: "How do assignments work?",
+    a: "Each assignment is built from the skills at your current level. Open Assignments, print or download the sheet, complete it, then check your answers there.",
+  },
+];

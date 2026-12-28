@@ -52,7 +52,19 @@ export const isDemoEmail = (email: string) => email.endsWith(`@${DEMO_EMAIL_DOMA
 export const DEMO_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const DEMO_MAX_ACCOUNTS = 200;
 
-export type UserStatus = "pending" | "approved" | "rejected";
+// paused and disabled both block sign-in and keep the data; only approved can be reached again by an admin (reactivate).
+export type UserStatus = "pending" | "approved" | "rejected" | "paused" | "disabled";
+export const USER_STATUSES: readonly UserStatus[] = ["pending", "approved", "rejected", "paused", "disabled"];
+// Statuses an admin may set. pending is only ever the sign-up state, so it is not a target.
+const ADMIN_TARGETS: readonly UserStatus[] = ["approved", "rejected", "paused", "disabled"];
+// Admin moves that are allowed, from each current status. Setting the current status again is a no-op and always allowed.
+const ALLOWED_MOVES: Record<UserStatus, readonly UserStatus[]> = {
+  pending: ["approved", "rejected"],
+  rejected: ["approved"],
+  approved: ["rejected", "paused", "disabled"],
+  paused: ["approved"],
+  disabled: ["approved"],
+};
 export type PublicUser = Omit<User, "passwordHash" | "theme"> & { theme: ThemeChoice };
 export type FieldErrors = Record<string, string>;
 
@@ -143,7 +155,7 @@ export function validateStoredUser(u: unknown): u is User {
     typeof x.passwordHash === "string" && (x.role === "admin" || x.role === "learner") &&
     typeof x.createdAt === "string" && !Number.isNaN(Date.parse(x.createdAt)) &&
     parseProfile(x.profile, f) !== null && Object.keys(f).length === 0 &&
-    (x.status === undefined || x.status === "pending" || x.status === "approved" || x.status === "rejected") &&
+    (x.status === undefined || USER_STATUSES.includes(x.status as UserStatus)) &&
     (x.group === undefined || x.group === null || typeof x.group === "string") &&
     (x.isDemo === undefined || typeof x.isDemo === "boolean") &&
     (x.lastSignInAt === undefined || x.lastSignInAt === null || typeof x.lastSignInAt === "string") &&
@@ -320,8 +332,9 @@ export function listPublicUsers(): PublicUser[] {
 
 export interface AdminUserPatch { status?: unknown; group?: unknown; role?: unknown }
 
-// Admin edits to another account. Guards: no self-demotion or self-rejection, the demo account stays approved and learner,
-// and at least one approved admin must remain.
+// Admin edits to another account. Guards: the status moves in ALLOWED_MOVES only, no self-demotion or self-rejection or
+// self-pause or self-disable, the demo account stays approved and learner, and at least one approved admin must remain
+// (paused and disabled are not approved, so they count as gone).
 export function updateUserByAdmin(actorId: string, targetId: string, patch: AdminUserPatch): Promise<PublicUser> {
   // SQLite: the read for the admin-count rule and the write share one transaction.
   return serialize(() => inTransaction(() => {
@@ -332,9 +345,12 @@ export function updateUserByAdmin(actorId: string, targetId: string, patch: Admi
     const isSelf = user.id === actorId;
 
     if (patch.status !== undefined) {
-      if (patch.status !== "approved" && patch.status !== "rejected") fields.status = "status must be approved or rejected";
+      const from = effectiveStatus(user);
+      const to = patch.status;
+      if (!ADMIN_TARGETS.includes(to as UserStatus)) fields.status = "status must be approved, rejected, paused or disabled";
       else if (user.isDemo) fields.status = "the demo account is always approved";
-      else if (isSelf && patch.status === "rejected") fields.status = "you cannot reject your own account";
+      else if (to !== from && !ALLOWED_MOVES[from].includes(to as UserStatus)) fields.status = `an account cannot move from ${from} to ${to}`;
+      else if (isSelf && (to === "rejected" || to === "paused" || to === "disabled")) fields.status = "you cannot reject, pause or disable your own account";
     }
     if (patch.role !== undefined) {
       if (patch.role !== "admin" && patch.role !== "learner") fields.role = "role must be admin or learner";

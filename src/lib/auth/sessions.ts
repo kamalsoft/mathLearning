@@ -124,7 +124,12 @@ export function clearSessionCookie(res: NextResponse): void {
 // JSON mode only: drops the sessions of removed demo accounts. SQLite sessions cascade with their user row.
 export function removeSessionsForUsers(userIds: string[]): Promise<void> {
   return serialize(() => {
-    if (sqliteStore() || userIds.length === 0) return;
+    if (userIds.length === 0) return;
+    if (sqliteStore()) {
+      const db = getDb();
+      db.transaction(() => { for (const id of userIds) repo.deleteSessionsForUser(db, id); }).immediate();
+      return;
+    }
     const file = load();
     for (const [key, rec] of Object.entries(file.sessions)) if (userIds.includes(rec.userId)) delete file.sessions[key];
     writeJsonAtomic(SESSIONS_FILE, file);

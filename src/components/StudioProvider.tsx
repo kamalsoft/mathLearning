@@ -9,7 +9,8 @@ import { loadMirror, saveMirror } from "@/lib/localStorageAdapter";
 import type { RulesConfig } from "@/lib/rules";
 import type { PathConfig } from "@/lib/path";
 
-type Status = "loading" | "saved" | "offline" | "error";
+// "saving" is set while a save is in flight; "offline" means the browser copy holds the change and the server was not reached.
+export type Status = "loading" | "saving" | "saved" | "offline" | "error";
 
 // Keeps whichever copy was updated last; the browser mirror wins when it holds unsynced progress.
 export function pickNewerState(server: LearnerState, mirror: LearnerState | null): LearnerState {
@@ -20,9 +21,10 @@ export function pickNewerState(server: LearnerState, mirror: LearnerState | null
 interface StudioCtx {
   state: LearnerState | null;
   status: Status;
-  message: string | null;
+  message: string | null;         // raw detail (server or network text), shown under "Details" in the header
   kernel: HookKernel;
   path: PathConfig | undefined;   // admin learning path (undefined until loaded = default order)
+  rules: RulesConfig | undefined; // admin level rules (undefined until loaded = defaults)
   answer: (input: AnswerInput) => SubmitResult | null;
   setActiveSkill: (skill: LearnerState["activeSkill"]) => void;
 }
@@ -36,12 +38,13 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const kernel = useMemo(() => createStudioKernel(), []);
   const latest = useRef<LearnerState | null>(null);
   const rulesRef = useRef<RulesConfig | undefined>(undefined);
+  const [rules, setRules] = useState<RulesConfig | undefined>(undefined);
   const [path, setPath] = useState<PathConfig | undefined>(undefined);
   const pathRef = useRef<PathConfig | undefined>(undefined);
 
   // Level rules from the server; the reducer falls back to defaults until they arrive.
   useEffect(() => {
-    fetch("/api/rules").then((r) => (r.ok ? r.json() : null)).then((j: RulesConfig | null) => { if (j) rulesRef.current = j; }).catch(() => undefined);
+    fetch("/api/rules").then((r) => (r.ok ? r.json() : null)).then((j: RulesConfig | null) => { if (j) { rulesRef.current = j; setRules(j); } }).catch(() => undefined);
   }, []);
 
   // Learning path once per session, so the reducer unlocks in the same order as the server gate.
@@ -51,6 +54,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
 
   const persist = useCallback(async (next: LearnerState) => {
     saveMirror(next);
+    setStatus("saving");
     try {
       const res = await fetch("/api/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
       if (res.status === 401) {
@@ -68,8 +72,9 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       setStatus("saved");
       setMessage(null);
     } catch (err) {
-      setStatus("offline");
-      setMessage(`Saved in this browser only: ${err instanceof Error ? err.message : "server unreachable"}`);
+      // fetch() rejects with a TypeError only when the server cannot be reached; anything else is a server-side refusal.
+      setStatus(err instanceof TypeError ? "offline" : "error");
+      setMessage(err instanceof Error ? err.message : "server unreachable");
     }
   }, []);
 
@@ -141,7 +146,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     commit({ ...current, activeSkill: skill, updatedAt: new Date().toISOString() });
   }, [commit]);
 
-  const value = useMemo<StudioCtx>(() => ({ state, status, message, kernel, path, answer, setActiveSkill }), [state, status, message, kernel, path, answer, setActiveSkill]);
+  const value = useMemo<StudioCtx>(() => ({ state, status, message, kernel, path, rules, answer, setActiveSkill }), [state, status, message, kernel, path, rules, answer, setActiveSkill]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

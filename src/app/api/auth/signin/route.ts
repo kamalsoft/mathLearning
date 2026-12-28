@@ -36,6 +36,8 @@ export async function POST(request: Request) {
     const status = effectiveStatus(user);
     if (status === "pending") return NextResponse.json({ error: "Your account is waiting for admin approval." }, { status: 403 });
     if (status === "rejected") return NextResponse.json({ error: "This account was not approved. Contact the administrator." }, { status: 403 });
+    if (status === "paused") return NextResponse.json({ error: "This account is paused. Contact the administrator." }, { status: 403 });
+    if (status === "disabled") return NextResponse.json({ error: "This account is disabled. Contact the administrator." }, { status: 403 });
 
     clearFailures(email);
     const res = NextResponse.json({ user: await recordSignIn(user.id) });

@@ -7,7 +7,7 @@ import { learnerSheet, learnerWorksheet, worksheetFromKey, type AnswerKeyData, t
 import { useAuth } from "@/components/auth/AuthProvider";
 import SubmissionPanel from "./SubmissionPanel";
 
-const NEW_COUNT = 12;
+const NEW_COUNT = 10; // one bank template has 10 items (BUG-009)
 const SEED_SPACE = 4294967296; // the server accepts seeds from 0 to 2^32 - 1
 
 // demoItems: demo visitors only; their allowed parts ('print', 'download'). Demo visitors never get the submission panel.
@@ -88,13 +88,13 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
           <h2 className="text-lg font-semibold">Assignments</h2>
           <p className="text-sm text-slate-400">Each assignment is built from the skills at your current level. Print or download the sheet, complete it, then check your answers here.</p>
         </div>
-        <button type="button" className="btn btn-primary min-h-10" onClick={generate} disabled={busy}>{busy ? "Creating…" : "New assignment"}</button>
+        {!demo && <button type="button" className="btn btn-primary min-h-10" onClick={generate} disabled={busy}>{busy ? "Creating…" : "New assignment"}</button>}
       </div>
 
       {error && <p role="alert" className="no-print text-sm text-amber-300">{error}</p>}
 
       {list === null && !error && <p className="no-print text-sm text-slate-400">Loading assignments…</p>}
-      {list !== null && sorted.length === 0 && (
+      {list !== null && sorted.length === 0 && !demo && (
         <p className="no-print text-sm text-slate-400">No assignments yet. Press New assignment to create one for your level.</p>
       )}
 
@@ -125,10 +125,9 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
             <div className="flex flex-wrap items-center gap-3">
               {canPrint && <button type="button" className="btn min-h-10" onClick={() => window.print()}>Print</button>}
               {canDownload && <button type="button" className="btn min-h-10" onClick={() => void downloadPdf()}>Download PDF</button>}
-              {!demo && <label className="flex min-h-10 items-center gap-2 text-sm">
-                <input type="checkbox" checked={includeKey && isAdmin} disabled={!isAdmin} onChange={(e) => setIncludeKey(e.target.checked)} className="size-4 disabled:opacity-50" />
+              {!demo && isAdmin && <label className="flex min-h-10 items-center gap-2 text-sm">
+                <input type="checkbox" checked={includeKey} onChange={(e) => setIncludeKey(e.target.checked)} className="size-4" />
                 Include teacher answer key in the PDF
-                {!isAdmin && <span className="text-xs text-slate-400">Answer key is for the administrator.</span>}
               </label>}
             </div>
           </div>

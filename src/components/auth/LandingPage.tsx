@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { LandingHero } from "@/components/auth/LandingHero";
 import { LevelBento } from "@/components/auth/LevelBento";
+import { DemoLeadForm, type Willingness } from "@/components/auth/DemoLeadForm";
 
 // Public pages shown before sign-in: the overview and the five level cards.
 export const STAGE_CARDS = [
@@ -25,17 +27,39 @@ const METHOD = [
 export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp: () => void; onSignIn: () => void; onLevels: () => void; onDemo: () => void }) {
   const [demoBusy, setDemoBusy] = useState(false);
   const [demoError, setDemoError] = useState<string | null>(null);
+  const [leadOpen, setLeadOpen] = useState(false);
+  const [leadErrors, setLeadErrors] = useState<Record<string, string>>({});
+  const [leadFormError, setLeadFormError] = useState<string | null>(null);
 
   // The demo account signs in without a password; onDemo then moves the page into the studio.
-  async function tryDemo() {
+  // With a lead, the form is sent as the body so the server validates and saves it with the new demo account.
+  async function tryDemo(lead?: { name: string; email: string; phone: string; willingness: Willingness; marketingConsent: boolean }) {
     setDemoBusy(true);
     setDemoError(null);
+    setLeadErrors({});
+    setLeadFormError(null);
     try {
-      const res = await fetch("/api/auth/demo", { method: "POST" });
-      if (!res.ok) { setDemoError("The demo is unavailable right now. Try again in a moment."); return; }
+      const body = lead ? { name: lead.name, email: lead.email, phone: lead.phone || null, willingness: lead.willingness, marketingConsent: lead.marketingConsent } : undefined;
+      const res = await fetch("/api/auth/demo", {
+        method: "POST",
+        headers: body ? { "content-type": "application/json" } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      if (res.status === 422 && lead) {
+        const data = (await res.json().catch(() => ({}))) as { fields?: Record<string, string> };
+        setLeadErrors(data.fields ?? {});
+        setLeadFormError("Please check the highlighted fields.");
+        return;
+      }
+      if (!res.ok) {
+        if (lead) setLeadFormError("The demo is unavailable right now. Try again in a moment.");
+        else setDemoError("The demo is unavailable right now. Try again in a moment.");
+        return;
+      }
       onDemo();
     } catch {
-      setDemoError("Could not reach the server. Check your connection and try again.");
+      const msg = "Could not reach the server. Check your connection and try again.";
+      if (lead) setLeadFormError(msg); else setDemoError(msg);
     } finally {
       setDemoBusy(false);
     }
@@ -44,6 +68,9 @@ export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp
   return (
     <div data-theme="light" className="theme-surface">
     <main className="landing-page mx-auto max-w-5xl space-y-16 p-6">
+      <div className="flex justify-end">
+        <Link href="/help" className="btn inline-flex min-h-10 items-center">Help &amp; FAQ</Link>
+      </div>
       <LandingHero onSignUp={onSignUp} onSignIn={onSignIn} onLevels={onLevels} />
 
       <div className="landing-edge demo-card-v3 min-w-0 rounded-2xl">
@@ -57,11 +84,20 @@ export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp
               <h2 className="text-lg font-semibold text-slate-100">Want to look around first?</h2>
               <p className="text-sm text-slate-300">Try the demo to explore Learn and Practice. Sign up to unlock everything.</p>
             </div>
-            <button type="button" className="btn btn-primary demo-card-v3-btn min-h-10 w-full shrink-0 gap-2 px-6 py-2.5 text-base font-semibold sm:w-auto" onClick={() => void tryDemo()} disabled={demoBusy}>
+            <button type="button" className="btn btn-primary demo-card-v3-btn min-h-10 w-full shrink-0 gap-2 px-6 py-2.5 text-base font-semibold sm:w-auto" onClick={() => setLeadOpen(true)} disabled={demoBusy || leadOpen} aria-expanded={leadOpen}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>
               {demoBusy ? "Starting demo…" : "Try the demo"}
             </button>
           </div>
+          {leadOpen && (
+            <DemoLeadForm
+              busy={demoBusy}
+              serverErrors={leadErrors}
+              formError={leadFormError}
+              onSubmit={(lead) => void tryDemo(lead)}
+              onCancel={() => setLeadOpen(false)}
+            />
+          )}
           <p role="alert" className="mt-2 text-sm text-rose-300">{demoError}</p>
         </div>
       </div>
