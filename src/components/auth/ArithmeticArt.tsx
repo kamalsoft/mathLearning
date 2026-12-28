@@ -1,8 +1,15 @@
-// Decorative hero illustration: 413 becomes 0413, read right to left with a neighbour for every digit.
-const CELLS = ["0", "4", "1", "3"] as const;
+"use client";
+
+// Decorative hero illustration: <n> becomes 0<n>, read right to left with a neighbour for every digit.
+// The example number changes every UTC hour (same engine as the Learn section).
+import { useHourlyExample } from "@/components/learn/useHourlyExample";
+
 const CELL_X = [22, 90, 158, 226];
+const FALLBACK = { multiplicand: 413, zeroPrefixed: "0413" }; // shown before the clock loads
 
 export function ArithmeticArt() {
+  const ex = useHourlyExample("x2", 3) ?? FALLBACK;
+  const CELLS = ex.zeroPrefixed.split("");
   return (
     <svg viewBox="0 0 300 210" className="w-full max-w-sm" aria-hidden="true" focusable="false">
       <defs>
@@ -50,7 +57,7 @@ export function ArithmeticArt() {
         every digit has a neighbour
       </text>
       <text x="150" y="196" textAnchor="middle" style={{ fill: "var(--muted)" }} fontSize="12" fontFamily="system-ui, sans-serif">
-        413 becomes 0413
+        {ex.multiplicand} becomes {ex.zeroPrefixed}
       </text>
     </svg>
   );

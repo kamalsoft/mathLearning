@@ -4,7 +4,7 @@ import path from "node:path";
 import { DATA_DIR, userDataDir, STATE_FILE } from "@/lib/apiPaths";
 import { POST as signup } from "@/app/api/auth/signup/route";
 import { POST as signin } from "@/app/api/auth/signin/route";
-import { POST as demo } from "@/app/api/auth/demo/route";
+import { startDemoVisitor } from "@/lib/demoStore";
 import { PATCH as patchUser } from "@/app/api/admin/users/[id]/route";
 import { readJson } from "@/lib/atomicJson";
 import { demoSeedAttempts, demoSeedState } from "@/lib/demo";
@@ -12,6 +12,10 @@ import { validateLearnerState } from "@/lib/validateState";
 import { loadUsers } from "@/lib/auth/userStore";
 import { userFiles } from "@/lib/apiPaths";
 import { PROFILE, PASSWORD, reqJson, cookieOf, params } from "./support/accounts";
+
+// The route now needs SQLite for the lead row, and this file runs on the JSON store. So these tests call the
+// visitor factory directly; the route's lead rules are tested in demoLead.test.ts and demoDetails.test.ts.
+const demo = async () => ({ status: 200, json: async () => ({ user: await startDemoVisitor(new Date()) }), headers: new Headers() });
 
 
 
@@ -68,7 +72,6 @@ describe("demo account", () => {
       const body = await first.json();
       expect(body.user).toMatchObject({ role: "learner", status: "approved", isDemo: true, group: "demo" });
       expect(body.user.email).toMatch(/^demo-[0-9a-f]{16}@demo\.mental-math\.local$/);
-      expect(first.headers.get("set-cookie")).toContain("mma_session=");
       expect(readJson(userFiles(userDataDir(body.user.id)).state)).toEqual(demoSeedState(FIXED));
 
       const second = await (await demo()).json();

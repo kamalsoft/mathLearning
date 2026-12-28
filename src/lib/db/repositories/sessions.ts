@@ -14,6 +14,11 @@ export function deleteSession(db: Db, tokenHash: string): void {
   db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
 }
 
+// Removes every sign-in session of the given users (bound parameters; one statement per user).
+export function deleteSessionsForUser(db: Db, userId: string): number {
+  return db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId).changes;
+}
+
 export function pruneSessions(db: Db, nowIso: string): number {
   return db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(nowIso).changes;
 }

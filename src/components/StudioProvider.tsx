@@ -5,24 +5,30 @@ import { createStudioKernel, submitAnswer, type SubmitResult } from "@/core/stud
 import type { AnswerInput, LearnerState } from "@/core/types";
 import type { HookKernel } from "@/core/hookKernel";
 import { initialState } from "@/lib/state";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { loadMirror, saveMirror } from "@/lib/localStorageAdapter";
 import type { RulesConfig } from "@/lib/rules";
 import type { PathConfig } from "@/lib/path";
 
-type Status = "loading" | "saved" | "offline" | "error";
+// "saving" is set while a save is in flight; "offline" means the browser copy holds the change and the server was not reached;
+// "kept" means the server refused an unlock, kept its own copy, and the browser copy was replaced with it.
+export type Status = "loading" | "saving" | "saved" | "offline" | "error" | "kept";
 
 // Keeps whichever copy was updated last; the browser mirror wins when it holds unsynced progress.
 export function pickNewerState(server: LearnerState, mirror: LearnerState | null): LearnerState {
   if (!mirror) return server;
+  // A mirror that unlocks a skill the server has not unlocked was never accepted by the gate: keep the server copy, do not push it.
+  if (mirror.unlocked.some((skill) => !server.unlocked.includes(skill))) return server;
   return Date.parse(mirror.updatedAt) > Date.parse(server.updatedAt) ? mirror : server;
 }
 
 interface StudioCtx {
   state: LearnerState | null;
   status: Status;
-  message: string | null;
+  message: string | null;         // raw detail (server or network text), shown under "Details" in the header
   kernel: HookKernel;
   path: PathConfig | undefined;   // admin learning path (undefined until loaded = default order)
+  rules: RulesConfig | undefined; // admin level rules (undefined until loaded = defaults)
   answer: (input: AnswerInput) => SubmitResult | null;
   setActiveSkill: (skill: LearnerState["activeSkill"]) => void;
 }
@@ -34,14 +40,16 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>("loading");
   const [message, setMessage] = useState<string | null>(null);
   const kernel = useMemo(() => createStudioKernel(), []);
+  const uid = useAuth().user?.id ?? "";
   const latest = useRef<LearnerState | null>(null);
   const rulesRef = useRef<RulesConfig | undefined>(undefined);
+  const [rules, setRules] = useState<RulesConfig | undefined>(undefined);
   const [path, setPath] = useState<PathConfig | undefined>(undefined);
   const pathRef = useRef<PathConfig | undefined>(undefined);
 
   // Level rules from the server; the reducer falls back to defaults until they arrive.
   useEffect(() => {
-    fetch("/api/rules").then((r) => (r.ok ? r.json() : null)).then((j: RulesConfig | null) => { if (j) rulesRef.current = j; }).catch(() => undefined);
+    fetch("/api/rules").then((r) => (r.ok ? r.json() : null)).then((j: RulesConfig | null) => { if (j) { rulesRef.current = j; setRules(j); } }).catch(() => undefined);
   }, []);
 
   // Learning path once per session, so the reducer unlocks in the same order as the server gate.
@@ -50,7 +58,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const persist = useCallback(async (next: LearnerState) => {
-    saveMirror(next);
+    saveMirror(next, uid);
+    setStatus("saving");
     try {
       const res = await fetch("/api/state", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(next) });
       if (res.status === 401) {
@@ -64,14 +73,31 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         setMessage("A newer save reached the server first. Reload to sync.");
         return;
       }
+      if (res.status === 422) {
+        const raw = String((await res.json().catch(() => ({}))).error ?? "");
+        if (raw.startsWith("Locked:")) {
+          // The browser copy asked for an unlock the server does not allow: take the server copy and keep the raw reason in Details.
+          const server = await fetch("/api/state").then((r) => (r.ok ? (r.json() as Promise<LearnerState>) : null)).catch(() => null);
+          if (server) {
+            latest.current = server;
+            setState(server);
+            saveMirror(server, uid);
+          }
+          setStatus("kept");
+          setMessage(raw);
+          return;
+        }
+        throw new Error(raw || "HTTP 422");
+      }
       if (!res.ok) throw new Error((await res.json()).error ?? `HTTP ${res.status}`);
       setStatus("saved");
       setMessage(null);
     } catch (err) {
-      setStatus("offline");
-      setMessage(`Saved in this browser only: ${err instanceof Error ? err.message : "server unreachable"}`);
+      // fetch() rejects with a TypeError only when the server cannot be reached; anything else is a server-side refusal.
+      setStatus(err instanceof TypeError ? "offline" : "error");
+      setMessage(err instanceof Error ? err.message : "server unreachable");
     }
-  }, []);
+  }, [uid]);
 
   const commit = useCallback((next: LearnerState) => {
     latest.current = next;
@@ -84,7 +110,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       try {
         const res = await fetch("/api/state");
         if (res.status === 401) {
-          const mirror = loadMirror() ?? initialState(new Date());
+          const mirror = loadMirror(uid) ?? initialState(new Date());
           latest.current = mirror;
           setState(mirror);
           setStatus("offline");
@@ -93,7 +119,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
         }
         if (res.status === 403) {
           // A demo visitor whose practice section is switched off: use the browser copy, read-only in effect.
-          const mirror = loadMirror() ?? initialState(new Date());
+          const mirror = loadMirror(uid) ?? initialState(new Date());
           latest.current = mirror;
           setState(mirror);
           setStatus("offline");
@@ -101,26 +127,26 @@ export function StudioProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (res.status === 404) {
-          commit(loadMirror() ?? initialState(new Date()));
+          commit(loadMirror(uid) ?? initialState(new Date()));
           return;
         }
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const server = (await res.json()) as LearnerState;
-        const best = pickNewerState(server, loadMirror());
+        const best = pickNewerState(server, loadMirror(uid));
         latest.current = best;
         setState(best);
-        saveMirror(best);
+        saveMirror(best, uid);
         if (best === server) setStatus("saved");
         else void persist(best); // browser held newer progress: push it up
       } catch (err) {
-        const mirror = loadMirror() ?? initialState(new Date());
+        const mirror = loadMirror(uid) ?? initialState(new Date());
         latest.current = mirror;
         setState(mirror);
         setStatus("offline");
         setMessage(`Server unreachable, using browser copy: ${err instanceof Error ? err.message : "error"}`);
       }
     })();
-  }, [commit, persist]);
+  }, [commit, persist, uid]);
 
   const answer = useCallback((input: AnswerInput): SubmitResult | null => {
     const current = latest.current;
@@ -141,7 +167,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     commit({ ...current, activeSkill: skill, updatedAt: new Date().toISOString() });
   }, [commit]);
 
-  const value = useMemo<StudioCtx>(() => ({ state, status, message, kernel, path, answer, setActiveSkill }), [state, status, message, kernel, path, answer, setActiveSkill]);
+  const value = useMemo<StudioCtx>(() => ({ state, status, message, kernel, path, rules, answer, setActiveSkill }), [state, status, message, kernel, path, rules, answer, setActiveSkill]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

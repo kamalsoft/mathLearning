@@ -1,9 +1,17 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import SiteHeader from "@/components/brand/SiteHeader";
+import SiteFooter from "@/components/brand/SiteFooter";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, SOFTWARE_JSON_LD, WEBSITE_JSON_LD } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "Mental Math Atelier",
-  description: "Trachtenberg mental math studio: learn, practice, report.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  keywords: ["Trachtenberg", "mental math", "arithmetic practice"],
+  openGraph: { type: "website", title: SITE_NAME, description: SITE_DESCRIPTION, siteName: SITE_NAME, locale: "en_US" },
+  twitter: { card: "summary", title: SITE_NAME, description: SITE_DESCRIPTION },
+  robots: { index: true, follow: true },
 };
 
 // Runs before first paint: sets data-theme from the stored choice; "system" follows prefers-color-scheme.
@@ -22,7 +30,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="flex min-h-screen flex-col antialiased">
+        <SiteHeader />
+        <div className="flex flex-1 flex-col">{children}</div>
+        <SiteFooter />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: WEBSITE_JSON_LD }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: SOFTWARE_JSON_LD }} />
+      </body>
     </html>
   );
 }

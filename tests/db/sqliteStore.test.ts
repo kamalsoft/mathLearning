@@ -110,7 +110,8 @@ describe("MMA_STORE=sqlite", () => {
     const assignment: Assignment = { id: "00000000-0000-4000-8000-0000000000c1", title: "Flag test", level: 1, skills: ["x2"], seed: 3,
       createdAt: "2026-01-03T00:00:00.000Z", items: [{ n: 1, skill: "x2", spec: { kind: "mul1", skill: "x2", a: 12 }, prompt: "12 × 2", answer: "24" }] };
     await createAssignment(dirOfLearner, assignment);
-    expect(loadAssignments(dirOfLearner).assignments.map((r) => r.assignment)).toEqual([assignment]);
+    // SQLite returns null for the migration 007 fields on rows written without them
+    expect(loadAssignments(dirOfLearner).assignments.map((r) => r.assignment)).toEqual([{ ...assignment, templateId: null, periodKey: null, tier: null, startedAt: null }]);
   });
 
   it("resets the demo account to its seed", async () => {

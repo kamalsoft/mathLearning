@@ -19,6 +19,8 @@ export function oauthErrorMessage(code: string | null): string | null {
   if (!code) return null;
   if (code === "pending") return "Your account is waiting for approval from the administrator.";
   if (code === "rejected") return "This account was not approved. Contact the administrator.";
+  if (code === "paused") return "This account is paused. Contact the administrator.";
+  if (code === "disabled") return "This account is disabled. Contact the administrator.";
   if (code === "email_in_use") return "That email already has an account. Sign in with your email and password, or contact the administrator.";
   return "Sign-in did not complete. Try again.";
 }

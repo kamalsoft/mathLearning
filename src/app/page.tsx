@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
+import Link from "next/link";
 import type { DemoAccessConfig, DemoSection } from "@/lib/demoAccess";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import { LandingPage, LevelsPage } from "@/components/auth/LandingPage";
+import DemoDetailsPage from "@/components/auth/DemoDetailsPage";
 import SignInForm from "@/components/auth/SignInForm";
 import SignUpForm from "@/components/auth/SignUpForm";
-import { StudioProvider, useStudio } from "@/components/StudioProvider";
+import { StudioProvider, useStudio, type Status } from "@/components/StudioProvider";
+import { STAGE_CARDS } from "@/components/auth/LandingPage";
+import { nextUnlockText } from "@/lib/nextUnlock";
 import LearnHub from "@/components/learn/LearnHub";
 import { CurrentLevelCard } from "@/components/auth/CurrentLevelCard";
 import PracticePanel from "@/components/practice/PracticePanel";
@@ -27,10 +31,27 @@ const PORTIONS = [
 const ADMIN_TAB = { id: "admin", label: "Admin" } as const;
 type PortionId = (typeof PORTIONS)[number]["id"] | typeof ADMIN_TAB.id;
 
+const SYNC_TEXT: Record<Status, string> = {
+  loading: "Loading your progress…",
+  saving: "Saving…",
+  saved: "All changes saved",
+  offline: "Saved on this device. Will sync when the server is reachable.",
+  error: "Couldn't save. Try again.",
+  kept: "Your saved progress was kept. Some changes were not allowed yet.",
+};
+const SYNC_TONE: Record<Status, string> = {
+  loading: "text-slate-400",
+  saving: "text-sky-300",
+  saved: "text-emerald-300",
+  offline: "text-amber-300",
+  error: "text-rose-300",
+  kept: "text-amber-300",
+};
+
 // Learn module that opens for each stage (see src/content/learn.ts).
 const STAGE_MODULE: Record<number, string> = { 1: "foundations", 2: "stage2", 3: "stage3", 4: "stage4", 5: "stage5" };
 
-type PublicView = "landing" | "levels" | "signup" | "signin";
+type PublicView = "landing" | "levels" | "signup" | "signin" | "demo";
 
 export default function Page() {
   return (
@@ -63,17 +84,21 @@ function Gate() {
   const done = () => { setView("landing"); void refresh(); };
 
   if (view === "levels") return <LevelsPage onSignUp={toSignUp} onBack={back} />;
+  if (view === "demo") return <DemoDetailsPage onBack={back} onStarted={done} />;
   if (view === "signup" || view === "signin") {
     return (
       <main className="mx-auto max-w-5xl space-y-6 p-6">
-        <button type="button" className="btn min-h-10" onClick={back}>← Back to home</button>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" className="btn min-h-10" onClick={back}>← Back to home</button>
+          <Link href="/help" className="btn inline-flex min-h-10 items-center">Help &amp; FAQ</Link>
+        </div>
         {view === "signup"
           ? <SignUpForm onSuccess={done} onSignIn={toSignIn} />
           : <SignInForm onSuccess={done} onSignUp={toSignUp} />}
       </main>
     );
   }
-  return <LandingPage onSignUp={toSignUp} onSignIn={toSignIn} onLevels={() => setView("levels")} onDemo={done} />;
+  return <LandingPage onSignUp={toSignUp} onSignIn={toSignIn} onLevels={() => setView("levels")} onDemo={() => setView("demo")} />;
 }
 
 // Lock icon for demo sections the admin has switched off. Decorative: the label carries the meaning.
@@ -107,7 +132,7 @@ function Shell() {
     window.addEventListener("studio:navigate", go);
     return () => window.removeEventListener("studio:navigate", go);
   }, []);
-  const { state, status, message } = useStudio();
+  const { state, status, message, rules, path } = useStudio();
   const { user, signOut } = useAuth();
   const tabs = user?.role === "admin" ? [...PORTIONS, ADMIN_TAB] : PORTIONS;
   const isDemo = user?.isDemo === true;
@@ -115,22 +140,39 @@ function Shell() {
     if (!isDemo) return;
     fetch("/api/demo-access").then((r) => (r.ok ? r.json() : null)).then((j: DemoAccessConfig | null) => { if (j) setDemoAccess(j); }).catch(() => undefined);
   }, [isDemo]);
+  // ARIA tabs keyboard pattern: arrows and Home/End move focus and select the tab (automatic activation).
+  const onTabKey = (e: KeyboardEvent<HTMLElement>) => {
+    const ids = tabs.map((t) => t.id);
+    const i = ids.indexOf(portion);
+    const next = e.key === "ArrowRight" ? (i + 1) % ids.length
+      : e.key === "ArrowLeft" ? (i - 1 + ids.length) % ids.length
+      : e.key === "Home" ? 0
+      : e.key === "End" ? ids.length - 1
+      : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setPortion(ids[next]);
+    document.getElementById(`portion-tab-${ids[next]}`)?.focus();
+  };
   const isLocked = (id: PortionId) => isDemo && demoAccess !== null && id !== "admin" && !demoAccess.sections[id as DemoSection];
   const lockedHere = isLocked(portion);
   // Demo visitors see only the items the admin ticked; everyone else sees all of them.
   const demoItems = isDemo && demoAccess !== null ? demoAccess.items : null;
   // Same rule as assignmentLevel in src/lib/assignments.ts, inlined because that module imports node:crypto.
   const level = state ? Math.max(1, ...state.unlocked.map((s) => SKILL_STAGE[s])) : null;
+  const stageTitle = STAGE_CARDS.find((c) => c.stage === level)?.title;
+  const nextText = state ? nextUnlockText(state, rules, path) : null;
   return (
     <main className="mx-auto max-w-7xl space-y-6 p-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-4">
           <h1 className="text-2xl font-semibold tracking-tight">Mental Math Atelier</h1>
-          <nav role="tablist" aria-label="Portions" className="flex flex-wrap gap-2">
+          <nav role="tablist" aria-label="Portions" className="flex flex-wrap gap-2" onKeyDown={onTabKey}>
             {tabs.map((p) => {
               const off = isLocked(p.id);
               return (
-                <button key={p.id} role="tab" aria-selected={portion === p.id} aria-disabled={off ? "true" : undefined} onClick={() => setPortion(p.id)}
+                <button key={p.id} id={`portion-tab-${p.id}`} role="tab" aria-selected={portion === p.id} aria-controls="portion-panel" tabIndex={portion === p.id ? 0 : -1}
+                  aria-disabled={off ? "true" : undefined} onClick={() => setPortion(p.id)}
                   className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-4 py-2 text-sm ${portion === p.id ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40" : "bg-[#131a26] text-slate-400 ring-1 ring-white/10 hover:text-slate-200"} ${off ? "opacity-50" : ""}`}>
                   {off && <LockIcon />}
                   {p.label}
@@ -139,18 +181,31 @@ function Shell() {
             })}
           </nav>
         </div>
-        <div className="space-y-2 text-right text-xs text-slate-400" aria-live="polite">
-          <p className="text-sm text-slate-200">{user?.name} · Stage {level ?? "…"}</p>
-          {state && <p>Active: <span className="text-slate-300">{SKILL_LABEL[state.activeSkill]}</span></p>}
-          <p>{status === "saved" ? "Saved" : status === "loading" ? "Loading…" : status === "offline" ? "Offline copy" : "Error"}</p>
-          {message && <p className="max-w-sm text-amber-300">{message}</p>}
-          <button type="button" className="btn min-h-10" onClick={() => void signOut()}>Sign out</button>
+        <div className="w-full space-y-3 text-xs text-slate-400 sm:w-auto sm:text-right">
+          <p className="text-base font-medium text-slate-100">{user?.name}</p>
+          <div className="space-y-2 rounded-xl bg-[#131a26] p-4 text-left ring-1 ring-white/10 sm:ml-auto sm:max-w-sm">
+            <p className="text-sm text-slate-200">Stage {level ?? "…"}{stageTitle && <span className="text-slate-400"> · {stageTitle}</span>}</p>
+            {state && <p>Active skill: <span className="text-slate-200">{SKILL_LABEL[state.activeSkill]}</span></p>}
+            {nextText && <p className="text-slate-300">{nextText}</p>}
+            <p role="status" aria-live="polite" title={message ?? undefined} className={`font-medium ${SYNC_TONE[status]}`}>{SYNC_TEXT[status]}</p>
+            {message && (
+              <details className="text-slate-400">
+                <summary className="cursor-pointer text-slate-300">Details</summary>
+                <p className="break-words pt-1">{message}</p>
+              </details>
+            )}
+          </div>
+          <div className="flex items-center justify-end gap-2">
+            <Link href="/help" className="btn inline-flex min-h-10 items-center">Help &amp; FAQ</Link>
+            <button type="button" className="btn min-h-10" onClick={() => void signOut()}>Sign out</button>
+          </div>
         </div>
       </header>
 
+      <div id="portion-panel" role="tabpanel" aria-labelledby={`portion-tab-${portion}`} className="space-y-6">
       {lockedHere && <LockedSection label={tabs.find((t) => t.id === portion)?.label ?? ""} />}
       {!lockedHere && portion === "learn" && (state && level !== null
-        ? <CurrentLevelCard level={level} skills={state.skills} />
+        ? <CurrentLevelCard level={level} />
         : null)}
       {!lockedHere && portion === "learn" && (state
         ? <LearnHub key={level} startModuleId={isDemo ? "foundations" : STAGE_MODULE[level ?? 1]} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />
@@ -160,6 +215,7 @@ function Shell() {
       {!lockedHere && portion === "report" && <ReportSuite shown={demoItems?.report} />}
       {!lockedHere && portion === "settings" && <SettingsPanel shown={demoItems?.settings} />}
       {portion === "admin" && user?.role === "admin" && <AdminPanel />}
+      </div>
     </main>
   );
 }

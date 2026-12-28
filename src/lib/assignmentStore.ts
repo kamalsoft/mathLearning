@@ -2,12 +2,15 @@
 // Mutations run through one promise queue so concurrent requests cannot interleave writes.
 // Keeps at most 50 assignments and 20 submissions per assignment (oldest dropped, their uploads deleted).
 import { readJson, StateFileError, writeJsonAtomic } from "./atomicJson";
-import { userFiles, userIdFromDir } from "./apiPaths";
+import { userDataDir, userFiles, userIdFromDir } from "./apiPaths";
+import fs from "node:fs";
+import path from "node:path";
 import { isUploadFileName, removeUpload } from "./assignmentUpload";
 import { getDb, inTransaction, sqliteStore } from "./db/connection";
 import * as repo from "./db/repositories/assignments";
 import { SKILL_ORDER, type SkillId } from "./skills";
 import { AssignmentError, type Assignment, type AssignmentStore, type Submission } from "./assignmentTypes";
+import { uniquenessSince } from "./assignmentTracking";
 
 export const MAX_ASSIGNMENTS = 50;
 export const MAX_SUBMISSIONS = 20;
@@ -20,6 +23,8 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const isCount = (v: unknown) => Number.isInteger(v) && (v as number) >= 0;
 const isIso = (v: unknown) => typeof v === "string" && !Number.isNaN(Date.parse(v));
 const isSkill = (v: unknown) => SKILL_ORDER.includes(v as SkillId);
+const isOptional = (v: unknown, check: (x: unknown) => boolean) => v === undefined || v === null || check(v);
+const isTier = (v: unknown) => v === "easy" || v === "medium" || v === "hard";
 
 // Structural check of the file on read. Malformed data throws StateFileError; the routes map it to 500.
 function ok(cond: boolean): asserts cond {
@@ -33,6 +38,9 @@ export function validateAssignmentStore(raw: unknown): AssignmentStore {
     const a = rec.assignment as Record<string, unknown>;
     ok(typeof a.id === "string" && typeof a.title === "string" && isCount(a.level) && (a.level as number) >= 1 && (a.level as number) <= 5);
     ok(Array.isArray(a.skills) && a.skills.every(isSkill) && isCount(a.seed) && isIso(a.createdAt) && Array.isArray(a.items));
+    // tracking fields (migration 007) are optional: old files have none
+    ok(isOptional(a.templateId, (v) => typeof v === "string") && isOptional(a.periodKey, (v) => typeof v === "string")
+      && isOptional(a.tier, isTier) && isOptional(a.startedAt, isIso));
     for (const it of a.items as unknown[]) {
       ok(isObj(it) && isCount(it.n) && (it.n as number) >= 1 && isSkill(it.skill) && isObj(it.spec));
       ok(typeof it.prompt === "string" && typeof it.answer === "string");
@@ -40,23 +48,56 @@ export function validateAssignmentStore(raw: unknown): AssignmentStore {
     for (const s of rec.submissions as unknown[]) {
       ok(isObj(s) && typeof s.id === "string" && isIso(s.submittedAt) && Array.isArray(s.answers) && Array.isArray(s.perItem));
       ok(isCount(s.score) && isCount(s.total) && isCount(s.percent) && (s.status === "submitted" || s.status === "reviewed"));
+      ok(isOptional(s.durationSec, (v) => isCount(v) && (v as number) <= 86400));
       ok(s.userId === undefined || typeof s.userId === "string");
       ok(s.upload === null || (isObj(s.upload) && typeof s.upload.file === "string" && isUploadFileName(s.upload.file)
         && MIMES.includes(s.upload.mime as string) && isCount(s.upload.bytes) && typeof s.upload.originalName === "string"));
       ok(isObj(s.teacher) && (s.teacher.reviewedAt === null || isIso(s.teacher.reviewedAt)) && typeof s.teacher.overall === "string" && isObj(s.teacher.items));
     }
   }
+  ok(raw.templateHistory === undefined || (Array.isArray(raw.templateHistory) && raw.templateHistory.every((h) =>
+    isObj(h) && typeof h.templateId === "string" && isIso(h.assignedAt))));
   return raw as unknown as AssignmentStore;
 }
 
 export function loadAssignments(userDir: string): AssignmentStore {
   if (sqliteStore()) return { schemaVersion: 1, assignments: repo.listAssignments(getDb(), userIdFromDir(userDir)) };
   const raw = readJson<unknown>(userFiles(userDir).assignments);
-  return raw === null ? { ...EMPTY, assignments: [] } : validateAssignmentStore(raw);
+  if (raw === null) return { ...EMPTY, assignments: [] };
+  return validateAssignmentStore(raw);
+}
+
+// Template ids assigned in the six-month uniqueness window ending at now.
+export function listTemplateHistory(userDir: string, now: Date): string[] {
+  const since = uniquenessSince(now);
+  if (sqliteStore()) return repo.listTemplateHistory(getDb(), userIdFromDir(userDir), since);
+  const hist = loadAssignments(userDir).templateHistory ?? [];
+  return [...new Set(hist.filter((h) => h.assignedAt >= since).map((h) => h.templateId))].sort();
 }
 
 export function getAssignment(userDir: string, assignmentId: string): Assignment | null {
   return loadAssignments(userDir).assignments.find((r) => r.assignment.id === assignmentId)?.assignment ?? null;
+}
+
+// Admin routes get only the assignment id, so find the learner whose folder holds it (SQLite: the row's user_id).
+export function findAssignment(assignmentId: string): { userDir: string; assignment: Assignment } | null {
+  if (sqliteStore()) {
+    const row = getDb().prepare("SELECT user_id FROM assignments WHERE id = ?").get(assignmentId) as { user_id: string } | undefined;
+    if (!row) return null;
+    const userDir = userDataDir(row.user_id);
+    const assignment = getAssignment(userDir, assignmentId);
+    return assignment ? { userDir, assignment } : null;
+  }
+  // The users folder is the parent of every user folder; userDataDir is the only place that knows its path.
+  const usersRoot = path.dirname(userDataDir("00000000-0000-0000-0000-000000000000"));
+  if (!fs.existsSync(usersRoot)) return null;
+  for (const id of fs.readdirSync(usersRoot)) {
+    if (!/^[0-9a-f-]{36}$/i.test(id)) continue;
+    const userDir = userDataDir(id);
+    const assignment = getAssignment(userDir, assignmentId);
+    if (assignment) return { userDir, assignment };
+  }
+  return null;
 }
 
 export function getSubmission(userDir: string, assignmentId: string, submissionId: string): Submission | null {
@@ -88,13 +129,35 @@ export function createAssignment(userDir: string, assignment: Assignment): Promi
       return assignment;
     }
     const store = loadAssignments(userDir);
-    const kept = [...store.assignments, { assignment, submissions: [] }];
-    for (const dropped of kept.slice(0, Math.max(0, kept.length - MAX_ASSIGNMENTS))) {
-      dropped.submissions.forEach((s) => s.upload && removeUpload(s.upload.file));
+    if (assignment.templateId) {
+      store.templateHistory = [...(store.templateHistory ?? []), { templateId: assignment.templateId, assignedAt: assignment.createdAt }];
     }
+    const kept = [...store.assignments, { assignment, submissions: [] }];
+    const dropped = kept.slice(0, Math.max(0, kept.length - MAX_ASSIGNMENTS));
     store.assignments = kept.slice(-MAX_ASSIGNMENTS);
     writeJsonAtomic(userFiles(userDir).assignments, store);
+    // Unlink only after the write succeeds, so a failed write never leaves a record pointing at a deleted upload.
+    dropped.forEach((d) => d.submissions.forEach((s) => s.upload && removeUpload(s.upload.file)));
     return assignment;
+  });
+}
+
+// First open wins: startedAt is written only when it is unset. Returns the stored value.
+export function startAssignment(userDir: string, assignmentId: string, nowIso: string): Promise<string> {
+  return serialize(() => {
+    if (sqliteStore()) {
+      const startedAt = repo.setStartedAt(getDb(), userIdFromDir(userDir), assignmentId, nowIso);
+      if (startedAt === null) throw new AssignmentError("assignment not found", 404);
+      return startedAt;
+    }
+    const store = loadAssignments(userDir);
+    const rec = store.assignments.find((r) => r.assignment.id === assignmentId);
+    if (!rec) throw new AssignmentError("assignment not found", 404);
+    if (!rec.assignment.startedAt) {
+      rec.assignment.startedAt = nowIso;
+      writeJsonAtomic(userFiles(userDir).assignments, store);
+    }
+    return rec.assignment.startedAt;
   });
 }
 
@@ -114,11 +177,11 @@ export function addSubmission(userDir: string, assignmentId: string, submission:
     const rec = store.assignments.find((r) => r.assignment.id === assignmentId);
     if (!rec) throw new AssignmentError("assignment not found", 404);
     const kept = [...rec.submissions, submission];
-    for (const dropped of kept.slice(0, Math.max(0, kept.length - MAX_SUBMISSIONS))) {
-      if (dropped.upload) removeUpload(dropped.upload.file);
-    }
+    const dropped = kept.slice(0, Math.max(0, kept.length - MAX_SUBMISSIONS));
     rec.submissions = kept.slice(-MAX_SUBMISSIONS);
     writeJsonAtomic(userFiles(userDir).assignments, store);
+    // Unlink only after the write succeeds (same order as the SQLite sweep).
+    dropped.forEach((d) => d.upload && removeUpload(d.upload.file));
     return submission;
   });
 }

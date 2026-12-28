@@ -10,6 +10,8 @@ import { promptText } from "./prompt";
 import { orderFor, stageFor, type SkillId } from "./skills";
 import type { PathConfig } from "./path";
 import { TAG_SKILLS } from "./errorSkills";
+import { DEFAULT_SCHEDULE, periodKey } from "./assignmentSchedule";
+import type { Selection } from "./assignmentSelect";
 import { AssignmentError, type Assignment, type AssignmentItem, type ItemResult, type SubmittedAnswer } from "./assignmentTypes";
 
 export const ASSIGNMENT_MIN_COUNT = 1;
@@ -52,11 +54,16 @@ export function buildAssignment({ state, count = ASSIGNMENT_DEFAULT_COUNT, seed,
   const skills = assignmentSkills(state, path);
   const level = assignmentLevel(state, path);
   const rng = mulberry32(seed);
-  const items: AssignmentItem[] = Array.from({ length: count }, (_, i) => {
+  const built = Array.from({ length: count }, (_, i) => {
     const skill = skills[i % skills.length];
     const spec = kernel ? generateValidated(skill, rng, kernel) : generateSpec(skill, rng);
-    return { n: i + 1, skill, spec, prompt: promptText(spec), answer: expectedAnswer(spec) };
+    const prompt = promptText(spec);
+    return { skill, spec, prompt, answer: expectedAnswer(spec), complexity: (prompt.match(/\d/g) ?? []).length };
   });
+  // Easy → complex: stable sort by prompt digit count, then renumber.
+  const items: AssignmentItem[] = built
+    .sort((a, b) => a.complexity - b.complexity)
+    .map(({ complexity: _c, ...item }, i) => ({ n: i + 1, ...item }));
   return {
     id: randomUUID(),
     title: `Assignment · Stage ${level} · ${count} items`,
@@ -65,6 +72,33 @@ export function buildAssignment({ state, count = ASSIGNMENT_DEFAULT_COUNT, seed,
     seed,
     createdAt: now.toISOString(),
     items,
+  };
+}
+
+export interface TemplateAssignmentInput {
+  selection: Selection;
+  count?: number;
+  seed: number;
+  now: Date;
+}
+
+// Builds a learner assignment from a bank template (BUG-009). Items keep the bank's easy → complex order.
+// shortcut: the bank has 10 items per template, so count is capped at 10; upgrade by joining several templates.
+// shortcut: uses DEFAULT_SCHEDULE (weekly Thursday) until an admin schedule is stored (BUG-011).
+export function assignmentFromTemplate({ selection, count = ASSIGNMENT_DEFAULT_COUNT, seed, now }: TemplateAssignmentInput): Assignment {
+  const { template, items: bankItems } = selection;
+  const items: AssignmentItem[] = bankItems.slice(0, count).map((i) => ({ n: i.n, skill: i.skill, spec: i.spec, prompt: i.prompt, answer: i.answer }));
+  return {
+    id: randomUUID(),
+    title: `Assignment · Stage ${template.stage} · ${items.length} items`,
+    level: template.stage,
+    skills: [template.skill],
+    seed,
+    createdAt: now.toISOString(),
+    items,
+    templateId: template.id,
+    tier: template.tier,
+    periodKey: periodKey(now, DEFAULT_SCHEDULE),
   };
 }
 

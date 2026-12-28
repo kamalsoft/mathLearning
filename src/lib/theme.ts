@@ -38,3 +38,30 @@ export function saveTheme(choice: ThemeChoice): void {
   }
   document.documentElement.dataset.theme = resolveTheme(choice, prefersDark());
 }
+
+// The theme a page should show. Demo accounts are always light, whatever is stored. A signed-in learner's account
+// choice wins over the browser copy; the browser copy is used only when nobody is signed in.
+export function effectiveTheme(user: { isDemo?: boolean; theme?: ThemeChoice } | null, stored: ThemeChoice, prefersDarkNow = false): EffectiveTheme {
+  if (user?.isDemo) return "light";
+  return resolveTheme(user ? (user.theme ?? "system") : stored, prefersDarkNow);
+}
+
+// Applies the theme for the signed-in user, keeps the pre-paint copy in localStorage in step, and follows the OS
+// while the choice is system. Returns a cleanup function. Demo accounts write "light" to the copy, so the next
+// load paints light before the account arrives.
+export function applyUserTheme(user: { isDemo?: boolean; theme?: ThemeChoice } | null): () => void {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  const apply = () => {
+    document.documentElement.dataset.theme = effectiveTheme(user, readStoredTheme(), mq.matches);
+  };
+  if (user) {
+    try {
+      window.localStorage.setItem(THEME_KEY, user.isDemo ? "light" : (user.theme ?? "system"));
+    } catch {
+      // Storage blocked: the theme still applies for this page view.
+    }
+  }
+  apply();
+  mq.addEventListener("change", apply);
+  return () => mq.removeEventListener("change", apply);
+}

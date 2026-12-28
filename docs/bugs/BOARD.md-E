@@ -1,0 +1,29 @@
+# Bug board
+
+Workflow: **Open** → **Assigned** (developer picked it) → **In fix** → **In review** (code reviewer) → **In QA** (QA retests) → **Signed off** (QA) → **Merged** (on main).
+Severity: **blocker** (app or data broken), **major** (feature wrong for users), **minor** (wrong but workable), **nit** (cosmetic).
+Type: functional, data, security, accessibility, ui, performance, regression, test-gap, docs.
+
+Each bug has a reproduction test under `tests/bugs/` when it can be automated. The test is written first (red), then the fix makes it green.
+
+| ID | Title | Severity | Type | Area | File:line | Status | Developer | Reviewer | QA | Notes |
+|----|-------|----------|------|------|-----------|--------|-----------|----------|----|-------|
+| BUG-001 | Demo visitor sees and can use "New assignment" | major | functional | assignments | src/components/assignments/AssignmentsPanel.tsx (button); src/app/api/assignments/route.ts:29 | Open | | | | Browser-verified as demo. Details: docs/bugs/details/BUG-001.md |
+| BUG-002 | Learners can generate assignments (admin-only requirement) | major | security | assignments API + UI | src/app/api/assignments/route.ts:29-31 | Open | | | | Code review; learner account not tested. Details: docs/bugs/details/BUG-002.md |
+| BUG-003 | Admin-only answer-key checkbox shown to learners | minor | ui | assignments | src/components/assignments/AssignmentsPanel.tsx (answer-key label) | Open | | | | Code review. Details: docs/bugs/details/BUG-003.md |
+| BUG-004 | Portion tabs lack ARIA tabs keyboard pattern | minor | accessibility | app shell | src/app/page.tsx:129-137 | Open | | | | Arrow keys do nothing; no aria-controls. Details: docs/bugs/details/BUG-004.md |
+| BUG-005 | Whole account header is an aria-live region | nit | accessibility | app shell | src/app/page.tsx:141 | Open | | | | Details: docs/bugs/details/BUG-005.md |
+| BUG-006 | New account sees report metrics before any practice | major | functional | report | src/components/report/ReportSuite.tsx (firstRun, sections) | Open | | | | Reported by the user. A new learner who has not started sees metrics and tables instead of an empty state. Details: docs/bugs/details/BUG-006.md |
+| BUG-007 | Six-month uniqueness window overflows the month (Aug 31 → Mar 3) | major | functional | assignment tracking | src/lib/assignmentTracking.ts:13 | Open | | | | Test: tests/bugs/BUG-007.test.ts (red). Details: docs/bugs/details/BUG-007.md |
+| BUG-008 | Admin answer-key and review routes look in admin's folder, so learner assignments give 404 | major | functional | assignments API | src/app/api/assignments/[id]/key/route.ts:11; .../submissions/[sid]/review/route.ts:12 | Open | | | | Test: tests/bugs/BUG-008.test.ts (red). Details: docs/bugs/details/BUG-008.md |
+| BUG-009 | Generated assignments skip the template bank, six-month check, tier and rotation period | major | functional | assignments API | src/app/api/assignments/route.ts:50 | Open | | | | Test: tests/bugs/BUG-009.test.ts (red). Details: docs/bugs/details/BUG-009.md |
+| BUG-010 | Generated assignment items are not ordered easy to complex | major | functional | assignment generation | src/lib/assignments.ts:55 | Open | | | | Test: tests/bugs/BUG-010.test.ts (red). Details: docs/bugs/details/BUG-010.md |
+| BUG-011 | Admin rotation schedule (weekly Thursday / 2nd Thursday) not built; helpers unused | major | functional | admin / schedule | src/lib/assignmentSchedule.ts:1 | Open | | | | Date maths checked against a reference: OK. No test (feature missing). Details: docs/bugs/details/BUG-011.md |
+| BUG-012 | Six-month boundary: isWithinSixMonths is strict, history lists are inclusive | minor | test-gap | assignment tracking | src/lib/assignmentSchedule.ts:72; src/lib/assignmentStore.ts:72 | Open | | | | No boundary test. Details: docs/bugs/details/BUG-012.md |
+| BUG-013 | JSON store unlinks dropped uploads before the write succeeds | minor | data | assignment store (JSON) | src/lib/assignmentStore.ts:113; :157 | Open | | | | Not automated. Details: docs/bugs/details/BUG-013.md |
+| BUG-014 | JSON and SQLite return different null/missing tracking fields | nit | functional | assignment store | src/lib/db/repositories/assignments.ts:57 | Open | | | | Not automated. Details: docs/bugs/details/BUG-014.md |
+| BUG-015 | Sign-in accepts paused and disabled accounts (200 + session cookie, no message) | major | security | accounts (sign-in) | src/app/api/auth/signin/route.ts:37-42 | In review | Developer 3 | | | Test: tests/bugs/BUG-015.test.ts (red). Details: docs/bugs/details/BUG-015.md |
+| BUG-016 | OAuth callback signs in paused and disabled accounts (cookie set, redirect with no error) | major | security | accounts (social sign-in) | src/app/api/auth/oauth/[provider]/callback/route.ts:38-43 | In review | Developer 3 | | | Test: tests/bugs/BUG-016.test.ts (red). Details: docs/bugs/details/BUG-016.md |
+| BUG-017 | Migration test counts stale after 008 (expects 7 and 6, gets 8 and 7) | minor | test-gap | database tests | tests/db/migrate.test.ts:14,22,44 | In review | Developer 3 | | | Existing failing tests reproduce it; no new file. Details: docs/bugs/details/BUG-017.md |
+| BUG-018 | userTheme fixture copies 007 and 008 without 006, so 008 fails on missing theme column | minor | test-gap | database tests | tests/db/userTheme.test.ts:49,70 | In review | Developer 3 | | | Existing failing tests reproduce it; no new file. Details: docs/bugs/details/BUG-018.md |
+| BUG-019 | Anonymous demo sign-up has no rate limit and can evict other visitors' demo accounts | major | security | accounts (demo) | src/app/api/auth/demo/route.ts:10; src/lib/auth/userStore.ts:382-385 | Open | | | | Manual repro (scrypt cost makes it too slow to automate). Product decision needed. Details: docs/bugs/details/BUG-019.md |

@@ -1,5 +1,6 @@
 import type { DrillSpec, ErrorTag } from "@/core/types";
 import type { SkillId } from "@/lib/skills";
+import type { Stage1RuleId } from "@/lib/stage1Rules";
 import { DIAGRAMS } from "@/lib/diagrams";
 
 // Learn content. Each section = prose + interactive blocks (steppers, try-it, checkpoints).
@@ -11,7 +12,9 @@ export type Block =
   | { type: "mermaid"; chart: keyof typeof DIAGRAMS; caption: string }
   | { type: "stepper"; spec: DrillSpec; caption?: string }
   | { type: "try"; spec: DrillSpec; prompt?: string }
-  | { type: "checkpoint"; skills: SkillId[]; title: string };
+  | { type: "checkpoint"; skills: SkillId[]; title: string }
+  | { type: "example"; skill: Stage1RuleId; digits: number; template: string } // {n} number, {zn} zero-prefixed, {answer}
+  | { type: "walkthrough"; skill: Stage1RuleId; digits?: number; caption?: string };
 
 export interface LearnSection { id: string; title: string; blocks: Block[] }
 export interface LearnModule { id: string; title: string; blurb: string; sections: LearnSection[] }
@@ -46,7 +49,9 @@ export const LEARN_MODULES: LearnModule[] = [
         id: "leading-zero",
         title: "The leading 0 and the right neighbor",
         blocks: [
-          { type: "p", text: "Prepend a 0 to the multiplicand: 413 becomes 0413. The 0 is an extra column on the left. It exists so that the leftmost real digit still gets its neighbor term and its carry is written." },
+          { type: "example", skill: "x2", digits: 3, template: "Prepend a 0 to the multiplicand: {n} becomes {zn}. The 0 is an extra column on the left. It exists so that the leftmost real digit still gets its neighbor term and its carry is written." },
+          { type: "walkthrough", skill: "x2", digits: 3, caption: "Step through the leading-0 example. The 0 is the last column." },
+          { type: "example", skill: "x2", digits: 5, template: "A 5-digit example of the same framing: {n} becomes {zn}, and × 2 gives {answer}." },
           { type: "p", text: "A column always reads its right neighbor. For the rightmost column there is no neighbor, so only its own term counts. This is why each Tier 2 and Tier 3 formula has a separate Right, Middle, and Leading version." },
           { type: "formula", lines: ["Right column:   own term only", "Middle column: own term + neighbor term + carry", "Leading 0:      neighbor term + carry"] },
           { type: "mermaid", chart: "decisionMap", caption: "Which tier a rule belongs to, and how each column is read (CLAUDE.md §2.2)." },
@@ -76,7 +81,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "Double each digit and carry the tens. For ×2 the neighbor adds nothing, so the carry does all the work." },
           { type: "formula", lines: ["Right: 2d", "Middle: 2d + carry", "Leading 0: carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x2", a: 13579 } },
+          { type: "walkthrough", skill: "x2", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x2", a: 40213 } },
           { type: "checkpoint", skills: ["x2"], title: "Checkpoint: ×2" },
         ],
@@ -87,7 +92,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "Multiplying by 11 is 10 × n + n. Each column gets its own digit plus its right neighbor, so the number is just added to itself shifted one place." },
           { type: "formula", lines: ["Right: d", "Middle: d + n + carry", "Leading 0: n + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x11", a: 84512 } },
+          { type: "walkthrough", skill: "x11", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x11", a: 61730 } },
           { type: "checkpoint", skills: ["x11"], title: "Checkpoint: ×11" },
         ],
@@ -98,7 +103,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "×12 is ×10 plus ×2. Each column gets twice its digit plus its right neighbor." },
           { type: "formula", lines: ["Right: 2d", "Middle: 2d + n + carry", "Leading 0: n + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x12", a: 70381 } },
+          { type: "walkthrough", skill: "x12", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x12", a: 25604 } },
           { type: "checkpoint", skills: ["x12"], title: "Checkpoint: ×12" },
         ],
@@ -116,7 +121,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "Half of a digit is a carry into the next column. For ×5, 5d = 10 × ⌊d/2⌋ + 5 × (d is odd): the tens part goes left as ⌊n/2⌋, and the 5 stays in its own column." },
           { type: "callout", tone: "tip", text: "Parity first: check whether d is odd before writing its column. That is where missed_odd_plus_5 errors come from." },
-          { type: "stepper", spec: { kind: "mul1", skill: "x5", a: 36412 } },
+          { type: "walkthrough", skill: "x5", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x5", a: 81357 } },
           { type: "checkpoint", skills: ["x5"], title: "Checkpoint: ×5" },
         ],
@@ -127,7 +132,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "×6 = 1 × d + 5 × d. The units part is d plus the odd 5, and the tens part is ⌊d/2⌋ going left." },
           { type: "formula", lines: ["Right: d + 5·odd(d)", "Middle: d + ⌊n/2⌋ + 5·odd(d) + carry", "Leading 0: ⌊n/2⌋ + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x6", a: 52917 } },
+          { type: "walkthrough", skill: "x6", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x6", a: 73528 } },
           { type: "checkpoint", skills: ["x6"], title: "Checkpoint: ×6" },
         ],
@@ -138,7 +143,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "×7 = 2 × d + 5 × d. The units part is 2d plus the odd 5, and the tens part goes left as ⌊n/2⌋." },
           { type: "formula", lines: ["Right: 2d + 5·odd(d)", "Middle: 2d + ⌊n/2⌋ + 5·odd(d) + carry", "Leading 0: ⌊n/2⌋ + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x7", a: 48263 } },
+          { type: "walkthrough", skill: "x7", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x7", a: 90417 } },
           { type: "checkpoint", skills: ["x7"], title: "Checkpoint: ×7" },
         ],
@@ -156,7 +161,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "9d = 10 × (d − 1) + (10 − d). The rightmost column writes 10 − d. A middle column writes 10 − d from its own digit plus n − 1 from its neighbor, which is (9 − d) + n. The leading 0 writes n − 1." },
           { type: "formula", lines: ["Right: 10 − d", "Middle: (9 − d) + n + carry", "Leading 0: n − 1 + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x9", a: 52037 } },
+          { type: "walkthrough", skill: "x9", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x9", a: 68314 } },
           { type: "checkpoint", skills: ["x9"], title: "Checkpoint: ×9" },
         ],
@@ -167,7 +172,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "8d = 10 × (d − 2) + 2(10 − d). The complement doubles: 2(10 − d) on the right, 2(9 − d) + n in the middle, and n − 2 at the leading 0." },
           { type: "formula", lines: ["Right: 2(10 − d)", "Middle: 2(9 − d) + n + carry", "Leading 0: n − 2 + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x8", a: 40652 } },
+          { type: "walkthrough", skill: "x8", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x8", a: 17389 } },
           { type: "checkpoint", skills: ["x8"], title: "Checkpoint: ×8" },
         ],
@@ -179,7 +184,7 @@ export const LEARN_MODULES: LearnModule[] = [
           { type: "p", text: "4d = 10 × (⌊d/2⌋ − 1) + (10 − d) + 5 × (d is odd). The rightmost column writes (10 − d) plus 5 if d is odd, and the neighbor term is ⌊n/2⌋ − 1." },
           { type: "callout", tone: "note", text: "Spec correction: CLAUDE.md writes the rightmost term as 2(10 − d) + 5·odd. For 4 × 1 that gives 3, not 4. The formula here is (10 − d) + 5·odd, and the test suite checks it." },
           { type: "formula", lines: ["Right: (10 − d) + 5·odd(d)", "Middle: (9 − d) + ⌊n/2⌋ + 5·odd(d) + carry", "Leading 0: ⌊n/2⌋ − 1 + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x4", a: 27193 } },
+          { type: "walkthrough", skill: "x4", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x4", a: 95806 } },
           { type: "checkpoint", skills: ["x4"], title: "Checkpoint: ×4" },
         ],
@@ -190,7 +195,7 @@ export const LEARN_MODULES: LearnModule[] = [
         blocks: [
           { type: "p", text: "3d = 10 × (⌊d/2⌋ − 2) + 2(10 − d) + 5·odd(d). The complement works because 3d and −2d agree mod 10 once the odd 5 is applied." },
           { type: "formula", lines: ["Right: 2(10 − d) + 5·odd(d)", "Middle: 2(9 − d) + ⌊n/2⌋ + 5·odd(d) + carry", "Leading 0: ⌊n/2⌋ − 2 + carry"] },
-          { type: "stepper", spec: { kind: "mul1", skill: "x3", a: 61872 } },
+          { type: "walkthrough", skill: "x3", digits: 3 },
           { type: "try", spec: { kind: "mul1", skill: "x3", a: 53049 } },
           { type: "checkpoint", skills: ["x3"], title: "Checkpoint: ×3" },
         ],

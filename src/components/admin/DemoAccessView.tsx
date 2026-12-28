@@ -3,6 +3,10 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { DEMO_ITEM_CATALOG, DEMO_SECTIONS, DEFAULT_DEMO_ITEMS, type DemoAccessConfig, type DemoSection } from "@/lib/demoAccess";
 import { requestJson } from "@/lib/adminView";
+import PageHeader from "./ui/PageHeader";
+import StatCard, { StatGrid } from "./ui/StatCard";
+import LoadingState from "./ui/LoadingState";
+import Toast from "./ui/Toast";
 
 // Plain-language copy for the admin: what each section is and what a visitor can do in it.
 const COPY: Record<DemoSection, { title: string; what: string; pick: string; off: string }> = {
@@ -33,8 +37,8 @@ export default function DemoAccessView() {
     });
   }, []);
 
-  if (loadError) return <p role="alert" className="text-rose-300">{loadError}</p>;
-  if (!draft || !saved) return <p className="text-slate-400" aria-live="polite">Loading demo access…</p>;
+  if (loadError) return <p role="alert" className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-200 ring-1 ring-rose-400/30">{loadError}</p>;
+  if (!draft || !saved) return <LoadingState label="Loading demo access…" />;
 
   const dirty = !sameItems(draft, saved);
   const openCount = DEMO_SECTIONS.filter((s) => draft.sections[s]).length;
@@ -74,14 +78,12 @@ export default function DemoAccessView() {
   }
 
   return (
-    <form onSubmit={save} noValidate className="space-y-6">
-      <div className="space-y-2">
-        <h3 className="text-lg font-semibold text-slate-100">Demo visitor access</h3>
-        <p className="text-sm text-slate-400">
-          Decide what a visitor can try before they sign up. Turn a section on, then tick the parts they should see.
-          Right now <span className="text-slate-200">{openCount} of {DEMO_SECTIONS.length}</span> sections are open to visitors.
-        </p>
-      </div>
+    <form onSubmit={save} noValidate className="space-y-6 pb-24">
+      <PageHeader title="Demo visitor access" description="Decide what a visitor can try before they sign up. Turn a section on, then tick the parts they should see." />
+      <StatGrid>
+        <StatCard label="Sections open" value={`${openCount} of ${DEMO_SECTIONS.length}`} hint="Visible to visitors" />
+        <StatCard label="Unsaved changes" value={dirty ? "Yes" : "No"} />
+      </StatGrid>
 
       <ul className="grid gap-4">
         {DEMO_SECTIONS.map((key) => {
@@ -90,23 +92,23 @@ export default function DemoAccessView() {
           const items = DEMO_ITEM_CATALOG[key];
           const shown = draft.items[key].length;
           return (
-            <li key={key} className={`rounded-2xl p-5 ring-1 transition ${on ? "bg-[#131a26] ring-sky-400/30" : "bg-[#0f141d] ring-white/10"}`}>
+            <li key={key} className={`rounded-2xl p-5 ring-1 transition-colors motion-reduce:transition-none ${on ? "bg-[#131a26] ring-sky-400/40" : "bg-[#0f1624] ring-white/10"}`}>
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0 space-y-1">
                   <h4 id={labelId} className="font-semibold text-slate-100">{COPY[key].title}</h4>
                   <p className="text-sm text-slate-400">{COPY[key].what}</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className={`text-sm ${on ? "text-sky-200" : "text-slate-500"}`}>{on ? "Visible to visitors" : "Locked for visitors"}</span>
+                  <span className={`text-sm font-medium ${on ? "text-sky-200" : "text-slate-400"}`}>{on ? "Visible to visitors" : "Locked for visitors"}</span>
                   <button type="button" role="switch" aria-checked={on} aria-labelledby={labelId} disabled={busy}
                     onClick={() => toggleSection(key)}
-                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full ring-1 ring-white/10 transition disabled:opacity-50 ${on ? "bg-sky-500" : "bg-slate-700"}`}>
-                    <span aria-hidden="true" className={`inline-block h-5 w-5 transform rounded-full bg-white transition ${on ? "translate-x-6" : "translate-x-1"}`} />
+                    className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full ring-1 ring-white/10 transition-colors motion-reduce:transition-none disabled:opacity-50 [outline-offset:2px] focus-visible:[outline:2px_solid_var(--focus)] ${on ? "bg-sky-500" : "bg-slate-600"}`}>
+                    <span aria-hidden="true" className={`inline-block size-5 transform rounded-full bg-white shadow transition-transform motion-reduce:transition-none ${on ? "translate-x-6" : "translate-x-1"}`} />
                   </button>
                 </div>
               </div>
 
-              {!on && <p className="mt-3 text-xs text-slate-500">{COPY[key].off}</p>}
+              {!on && <p className="mt-3 text-xs text-slate-400">{COPY[key].off}</p>}
 
               {on && (
                 <fieldset className="mt-4 space-y-3 border-t border-white/10 pt-4">
@@ -114,7 +116,7 @@ export default function DemoAccessView() {
                     <legend className="text-sm text-slate-200">{COPY[key].pick}</legend>
                     <div className="flex items-center gap-3 text-xs">
                       <span className="text-slate-400">{shown} of {items.length} shown</span>
-                      <button type="button" className="text-sky-300 underline-offset-2 hover:underline disabled:opacity-50" disabled={busy || shown === items.length}
+                      <button type="button" className="min-h-10 rounded px-2 font-medium text-sky-300 underline-offset-2 hover:underline disabled:opacity-50 [outline-offset:2px] focus-visible:[outline:2px_solid_var(--focus)]" disabled={busy || shown === items.length}
                         onClick={() => selectAll(key)}>Select all</button>
                     </div>
                   </div>
@@ -125,14 +127,14 @@ export default function DemoAccessView() {
                       const last = checked && shown === 1;
                       return (
                         <label key={item.id} htmlFor={box}
-                          className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ring-1 transition ${checked ? "bg-sky-500/10 text-slate-100 ring-sky-400/30" : "text-slate-400 ring-white/10 hover:text-slate-200"} ${last || busy ? "cursor-not-allowed opacity-80" : ""}`}>
-                          <input id={box} type="checkbox" className="size-4" checked={checked} disabled={busy || last} onChange={() => toggleItem(key, item.id)} />
+                          className={`flex min-h-10 cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm ring-1 transition-colors motion-reduce:transition-none ${checked ? "bg-sky-500/10 text-slate-100 ring-sky-400/40" : "text-slate-300 ring-white/10 hover:text-slate-100"} ${last || busy ? "cursor-not-allowed opacity-80" : ""}`}>
+                          <input id={box} type="checkbox" className="size-4 accent-sky-500" checked={checked} disabled={busy || last} onChange={() => toggleItem(key, item.id)} />
                           <span>{item.label}</span>
                         </label>
                       );
                     })}
                   </div>
-                  <p className="text-xs text-slate-500">At least one item stays ticked. Switch the section off to hide it completely.</p>
+                  <p className="text-xs text-slate-400">At least one item stays ticked. Switch the section off to hide it completely.</p>
                 </fieldset>
               )}
             </li>
@@ -140,15 +142,16 @@ export default function DemoAccessView() {
         })}
       </ul>
 
-      <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#0b0f17]/95 p-4 ring-1 ring-white/10 backdrop-blur">
-        <p role="status" aria-live="polite" className={`text-sm ${message?.tone === "error" ? "text-rose-300" : message?.tone === "ok" ? "text-emerald-300" : "text-slate-400"}`}>
-          {message?.text ?? (dirty ? "You have unsaved changes." : "All changes saved.")}
+      <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--bg)_95%,transparent)] p-4 ring-1 ring-white/10 backdrop-blur">
+        <p role="status" aria-live="polite" className={`text-sm ${dirty ? "font-medium text-amber-200" : "text-slate-400"}`}>
+          {dirty ? "You have unsaved changes." : "All changes saved."}
         </p>
         <div className="flex gap-2">
           <button type="button" className="btn min-h-10" disabled={!dirty || busy} onClick={() => { setDraft(saved); setMessage(null); }}>Discard</button>
           <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={!dirty || busy}>{busy ? "Saving…" : "Save changes"}</button>
         </div>
       </div>
+      <Toast message={message?.text ?? null} tone={message?.tone ?? "ok"} onDismiss={() => setMessage(null)} />
     </form>
   );
 }

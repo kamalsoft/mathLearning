@@ -171,8 +171,8 @@ describe("assignments and submissions", () => {
     insertAssignment(t.db, uid, assignment);
     insertSubmission(t.db, uid, assignment.id, submission);
     const [rec] = listAssignments(t.db, uid);
-    expect(rec.assignment).toEqual(assignment);
-    expect(rec.submissions).toEqual([{ ...submission, userId: uid }]);
+    expect(rec.assignment).toEqual({ ...assignment, templateId: null, periodKey: null, tier: null, startedAt: null });
+    expect(rec.submissions).toEqual([{ ...submission, userId: uid, durationSec: null }]);
   });
 
   it("saves a teacher review, marks the submission reviewed, and replaces the notes on a second review", () => {

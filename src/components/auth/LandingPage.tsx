@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import { LandingHero } from "@/components/auth/LandingHero";
 import { LevelBento } from "@/components/auth/LevelBento";
 
@@ -23,27 +23,13 @@ const METHOD = [
 ] as const;
 
 export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp: () => void; onSignIn: () => void; onLevels: () => void; onDemo: () => void }) {
-  const [demoBusy, setDemoBusy] = useState(false);
-  const [demoError, setDemoError] = useState<string | null>(null);
-
-  // The demo account signs in without a password; onDemo then moves the page into the studio.
-  async function tryDemo() {
-    setDemoBusy(true);
-    setDemoError(null);
-    try {
-      const res = await fetch("/api/auth/demo", { method: "POST" });
-      if (!res.ok) { setDemoError("The demo is unavailable right now. Try again in a moment."); return; }
-      onDemo();
-    } catch {
-      setDemoError("Could not reach the server. Check your connection and try again.");
-    } finally {
-      setDemoBusy(false);
-    }
-  }
-
+  // "Try the demo" opens the details page first; the demo account is created only after those details are sent.
   return (
     <div data-theme="light" className="theme-surface">
     <main className="landing-page mx-auto max-w-5xl space-y-16 p-6">
+      <div className="flex justify-end">
+        
+      </div>
       <LandingHero onSignUp={onSignUp} onSignIn={onSignIn} onLevels={onLevels} />
 
       <div className="landing-edge demo-card-v3 min-w-0 rounded-2xl">
@@ -55,14 +41,13 @@ export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp
                 <span className="landing-chip landing-chip-locked">Resets on each start</span>
               </div>
               <h2 className="text-lg font-semibold text-slate-100">Want to look around first?</h2>
-              <p className="text-sm text-slate-300">Try the demo to explore Learn and Practice. Sign up to unlock everything.</p>
+              <p className="text-sm text-slate-300">Try the demo to explore Learn and Practice. Sign up to unlock everything. We ask for a few details first.</p>
             </div>
-            <button type="button" className="btn btn-primary demo-card-v3-btn min-h-10 w-full shrink-0 gap-2 px-6 py-2.5 text-base font-semibold sm:w-auto" onClick={() => void tryDemo()} disabled={demoBusy}>
+            <button type="button" className="btn btn-primary demo-card-v3-btn min-h-10 w-full shrink-0 gap-2 px-6 py-2.5 text-base font-semibold sm:w-auto" onClick={onDemo}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /></svg>
-              {demoBusy ? "Starting demo…" : "Try the demo"}
+              Try the demo
             </button>
           </div>
-          <p role="alert" className="mt-2 text-sm text-rose-300">{demoError}</p>
         </div>
       </div>
 
@@ -97,7 +82,10 @@ export function LevelsPage({ onSignUp, onBack }: { onSignUp: () => void; onBack:
   return (
     <div data-theme="light" className="theme-surface">
     <main className="mx-auto max-w-5xl space-y-8 p-6">
-      <button type="button" className="btn min-h-10" onClick={onBack}>← Back to home</button>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" className="btn min-h-10" onClick={onBack}>← Back to home</button>
+        
+      </div>
       <div className="space-y-2">
         <h1 className="text-3xl font-semibold">Your learning levels</h1>
         <p className="text-slate-300">You start at Stage 1. Each stage unlocks when you reach the accuracy target for its skills. Sign up to begin at your level.</p>

@@ -24,29 +24,37 @@ const THEME_OPTIONS: { value: ThemeChoice; label: string; text: string }[] = [
   { value: "system", label: "System", text: "Follows your device's light or dark setting." },
 ];
 
-// The choice is saved on the account (PATCH /api/auth/me). localStorage gets a copy for the pre-paint script.
+// The choice is saved on the account (PATCH /api/auth/me). AuthProvider applies it and keeps the browser copy in step.
+// Demo accounts always see Light, so their choice is shown as fixed rather than as a control that does nothing.
 function AppearanceSection() {
   const uid = useId();
   const { user, refresh } = useAuth();
   const account: ThemeChoice = user?.theme ?? "system";
   const [choice, setChoice] = useState<ThemeChoice>(account);
-  const [effective, setEffective] = useState<EffectiveTheme>("dark");
+  const [effective, setEffective] = useState<EffectiveTheme>("light");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // Show the account's theme on load and after any save, and keep the browser copy in step.
-  useEffect(() => {
-    setChoice(account);
-    saveTheme(account);
-  }, [account]);
+  useEffect(() => setChoice(account), [account]);
 
   useEffect(() => {
+    if (user?.isDemo) return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     const sync = () => setEffective(resolveTheme(choice, mq.matches));
     sync();
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
-  }, [choice]);
+  }, [choice, user?.isDemo]);
+
+  if (user?.isDemo) {
+    return (
+      <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+        <h3 id={`${uid}-appearance`} className="text-sm font-semibold text-slate-200">Appearance</h3>
+        <p className="mt-3 text-sm text-slate-200">Light (demo)</p>
+        <p className="mt-1 text-xs text-slate-400">The demo always uses the light theme. Sign up to choose Light, Dark or System.</p>
+      </div>
+    );
+  }
 
   async function pick(next: ThemeChoice) {
     if (busy) return;
