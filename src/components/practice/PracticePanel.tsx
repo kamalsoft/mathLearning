@@ -24,7 +24,7 @@ function restrictToSkills(state: LearnerState, allowed: SkillId[]): LearnerState
 
 // allowedSkills: demo visitors only; the skills the admin ticked. Undefined = every skill.
 export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLearn: () => void; allowedSkills?: SkillId[] }) {
-  const { state: fullState, answer, setActiveSkill, kernel, path } = useStudio();
+  const { state: fullState, answer, setActiveSkill, kernel, path, practiceLimit } = useStudio();
   const state = fullState && allowedSkills ? restrictToSkills(fullState, allowedSkills) : fullState;
   const [item, setItem] = useState<Item | null>(null);
   const [counter, setCounter] = useState(0);
@@ -112,7 +112,11 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
       </aside>
 
       <section className="space-y-4" aria-label="Practice item">
-        {!item ? (
+        {practiceLimit ? (
+          <div className="rounded-xl border border-amber-400/40 p-8 text-center">
+            <p role="alert" className="text-amber-200">{practiceLimit}</p>
+          </div>
+        ) : !item ? (
           <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
             <p className="text-slate-300">Ready when you are.</p>
             <p className="mt-1 text-sm text-slate-400">A drill is one problem: answer it, get it graded, and your progress updates straight away.</p>

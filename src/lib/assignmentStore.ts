@@ -9,7 +9,7 @@ import { isUploadFileName, removeUpload } from "./assignmentUpload";
 import { getDb, inTransaction, sqliteStore } from "./db/connection";
 import * as repo from "./db/repositories/assignments";
 import { SKILL_ORDER, type SkillId } from "./skills";
-import { AssignmentError, type Assignment, type AssignmentStore, type Submission } from "./assignmentTypes";
+import { AssignmentError, type Assignment, type AssignmentRecord, type AssignmentStore, type Submission } from "./assignmentTypes";
 import { uniquenessSince } from "./assignmentTracking";
 
 export const MAX_ASSIGNMENTS = 50;
@@ -122,24 +122,53 @@ export function sweepUploads(): void {
 }
 
 export function createAssignment(userDir: string, assignment: Assignment): Promise<Assignment> {
+  return serialize(() => insertLocked(userDir, assignment));
+}
+
+// The learner's one open assignment (no submission yet). A second one is refused with 409 unless replace is true,
+// in which case the open ones are removed first. Submitted assignments are never touched.
+export function assignNext(userDir: string, assignment: Assignment, replace: boolean): Promise<Assignment> {
   return serialize(() => {
+    const open = sqliteStore()
+      ? repo.listAssignments(getDb(), userIdFromDir(userDir)).filter(isOpen)
+      : loadAssignments(userDir).assignments.filter(isOpen);
+    if (open.length > 0 && !replace) {
+      throw new AssignmentError("This learner already has an open assignment. Replace it to assign a new one.", 409);
+    }
     if (sqliteStore()) {
-      repo.insertAssignment(getDb(), userIdFromDir(userDir), assignment);
-      sweepUploads();
-      return assignment;
+      const uid = userIdFromDir(userDir);
+      inTransaction(() => {
+        for (const r of open) repo.deleteAssignment(getDb(), uid, r.assignment.id);
+      });
+    } else if (open.length > 0) {
+      const store = loadAssignments(userDir);
+      store.assignments = store.assignments.filter((r) => !isOpen(r));
+      writeJsonAtomic(userFiles(userDir).assignments, store);
     }
-    const store = loadAssignments(userDir);
-    if (assignment.templateId) {
-      store.templateHistory = [...(store.templateHistory ?? []), { templateId: assignment.templateId, assignedAt: assignment.createdAt }];
-    }
-    const kept = [...store.assignments, { assignment, submissions: [] }];
-    const dropped = kept.slice(0, Math.max(0, kept.length - MAX_ASSIGNMENTS));
-    store.assignments = kept.slice(-MAX_ASSIGNMENTS);
-    writeJsonAtomic(userFiles(userDir).assignments, store);
-    // Unlink only after the write succeeds, so a failed write never leaves a record pointing at a deleted upload.
-    dropped.forEach((d) => d.submissions.forEach((s) => s.upload && removeUpload(s.upload.file)));
-    return assignment;
+    return insertLocked(userDir, assignment);
   });
+}
+
+const isOpen = (r: AssignmentRecord) => r.submissions.length === 0;
+
+// Caller must hold the queue (serialize).
+function insertLocked(userDir: string, assignment: Assignment): Assignment {
+  if (sqliteStore()) {
+    repo.insertAssignment(getDb(), userIdFromDir(userDir), assignment);
+    sweepUploads();
+    return assignment;
+  }
+  const store = loadAssignments(userDir);
+  if (assignment.templateId) {
+    store.templateHistory = [...(store.templateHistory ?? []), { templateId: assignment.templateId, assignedAt: assignment.createdAt }];
+  }
+  const kept = [...store.assignments, { assignment, submissions: [] }];
+  const dropped = kept.slice(0, Math.max(0, kept.length - MAX_ASSIGNMENTS));
+  store.assignments = kept.slice(-MAX_ASSIGNMENTS);
+  writeJsonAtomic(userFiles(userDir).assignments, store);
+  // Unlink only after the write succeeds, so a failed write never leaves a record pointing at a deleted upload.
+  dropped.forEach((d) => d.submissions.forEach((s) => s.upload && removeUpload(s.upload.file)));
+  return assignment;
 }
 
 // First open wins: startedAt is written only when it is unset. Returns the stored value.

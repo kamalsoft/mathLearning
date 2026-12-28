@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import type { AdminReport } from "@/lib/adminReport";
 import { Field } from "@/components/auth/Field";
+import SectionOverride from "./SectionOverride";
 import Toast from "./ui/Toast";
 import StatusBadge from "./ui/StatusBadge";
 import { GROUP_MAX, parseGroup, requestJson, when } from "@/lib/adminView";
@@ -67,6 +68,8 @@ export default function LearnerReport({ userId, onGroupSaved }: { userId: string
 
       <GroupEditor key={`${report.user.id}-${report.user.group ?? ""}`} userId={userId} group={report.user.group ?? null}
         onSaved={() => { setReloadKey((k) => k + 1); onGroupSaved(); }} />
+
+      <SectionOverride userId={userId} />
 
       <div role="tablist" aria-label="Report sections" className="flex flex-wrap gap-1 border-b border-white/10">
         {TABS.map((t) => (

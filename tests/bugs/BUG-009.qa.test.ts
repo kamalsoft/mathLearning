@@ -12,7 +12,7 @@ describe("BUG-009 QA edge", () => {
   beforeEach(() => { vi.clearAllMocks(); });
   it("10 items, easy to complex, with templateId", async () => {
     const learner = randomUUID();
-    vi.mocked(requireSection).mockResolvedValue({ user: { id: learner, role: "learner", isDemo: false } as never, userDir: userDataDir(learner) });
+    vi.mocked(requireSection).mockResolvedValue({ user: { id: learner, role: "admin", isDemo: false } as never, userDir: userDataDir(learner) });
     const res = await POST(new Request("http://t/api/assignments", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "generate", count: 10, seed: 42 }) }));
     const body = await res.json();
     expect(body.templateId).toEqual(expect.any(String));

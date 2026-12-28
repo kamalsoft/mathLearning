@@ -7,9 +7,6 @@ import { learnerSheet, learnerWorksheet, worksheetFromKey, type AnswerKeyData, t
 import { useAuth } from "@/components/auth/AuthProvider";
 import SubmissionPanel from "./SubmissionPanel";
 
-const NEW_COUNT = 10; // one bank template has 10 items (BUG-009)
-const SEED_SPACE = 4294967296; // the server accepts seeds from 0 to 2^32 - 1
-
 // demoItems: demo visitors only; their allowed parts ('print', 'download'). Demo visitors never get the submission panel.
 export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] } = {}) {
   const demo = demoItems !== undefined;
@@ -20,7 +17,6 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
   const [list, setList] = useState<ClientAssignment[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [includeKey, setIncludeKey] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -34,25 +30,11 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
   const selected = sorted.find((a) => a.id === selectedId) ?? null;
   const sheet = selected ? learnerSheet(selected) : null;
 
-  const generate = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/assignments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "generate", count: NEW_COUNT, seed: Date.now() % SEED_SPACE }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body.error ?? "Could not create an assignment.");
-      setList((prev) => [{ ...body, submissions: [] }, ...(prev ?? [])]);
-      setSelectedId(body.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not create an assignment.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  // Opening an assignment starts its clock (the server keeps the first open only). Demo visitors have no submissions, so no clock.
+  useEffect(() => {
+    if (demo || !selectedId) return;
+    void fetch(`/api/assignments/${selectedId}/start`, { method: "POST" }).catch(() => undefined);
+  }, [selectedId, demo]);
 
   // Adds a new submission or replaces a reviewed one, in place.
   const onSubmissionChanged = (assignmentId: string, sub: ClientSubmission) => {
@@ -86,16 +68,15 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
       <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Assignments</h2>
-          <p className="text-sm text-slate-400">Each assignment is built from the skills at your current level. Print or download the sheet, complete it, then check your answers here.</p>
+          <p className="text-sm text-slate-400">Your teacher sets each assignment from the skills at your current level. Print or download the sheet, complete it, then submit your answers here.</p>
         </div>
-        {!demo && <button type="button" className="btn btn-primary min-h-10" onClick={generate} disabled={busy}>{busy ? "Creating…" : "New assignment"}</button>}
       </div>
 
       {error && <p role="alert" className="no-print text-sm text-amber-300">{error}</p>}
 
       {list === null && !error && <p className="no-print text-sm text-slate-400">Loading assignments…</p>}
       {list !== null && sorted.length === 0 && !demo && (
-        <p className="no-print text-sm text-slate-400">No assignments yet. Press New assignment to create one for your level.</p>
+        <p className="no-print text-sm text-slate-400">No assignments yet. Your teacher will set one for your level, and it will appear here.</p>
       )}
 
       {sorted.length > 0 && (
@@ -148,7 +129,7 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
           </article>
 
           {!demo && <div className="no-print">
-            <SubmissionPanel key={selected.id} assignment={selected} onChanged={(sub) => onSubmissionChanged(selected.id, sub)} />
+            <SubmissionPanel key={selected.id} assignment={selected} canReview={isAdmin} onChanged={(sub) => onSubmissionChanged(selected.id, sub)} />
           </div>}
         </div>
       )}

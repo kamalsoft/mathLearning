@@ -9,20 +9,20 @@ let t: TempDb | null = null;
 afterEach(() => { t?.close(); t = null; });
 
 describe("migrations", () => {
-  it("lists 001 to 009 in order with checksums", () => {
+  it("lists 001 to 010 in order with checksums", () => {
     const list = listMigrations();
-    expect(list.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(list.map((m) => m.name)).toEqual(["init", "rules_path", "assignments", "messages", "social_sign_in", "user_theme", "assignment_tracking", "account_status", "leads_and_automations"]);
+    expect(list.map((m) => m.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(list.map((m) => m.name)).toEqual(["init", "rules_path", "assignments", "messages", "social_sign_in", "user_theme", "assignment_tracking", "account_status", "leads_and_automations", "learner_sections"]);
     expect(list.every((m) => /^[0-9a-f]{64}$/.test(m.checksum))).toBe(true);
   });
 
   it("applies every migration to a fresh file and creates no backup", () => {
     t = openTempDb(false);
     const r = migrate(t.db, { backupDir: path.join(t.dir, "backups") });
-    expect(r.applied).toHaveLength(9);
+    expect(r.applied).toHaveLength(10);
     expect(r.backups).toEqual([]);
     const rows = t.db.prepare("SELECT version FROM schema_migrations ORDER BY version").all();
-    expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }, { version: 9 }]);
+    expect(rows).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }, { version: 7 }, { version: 8 }, { version: 9 }, { version: 10 }]);
     expect(fs.existsSync(path.join(t.dir, "backups"))).toBe(false);
   });
 
@@ -41,9 +41,9 @@ describe("migrations", () => {
     fs.copyFileSync(path.join(dir, "001_init.sql"), path.join(first, "001_init.sql"));
     migrate(t.db, { backupDir: path.join(t.dir, "backups"), dir: first });
     const r = migrate(t.db, { backupDir: path.join(t.dir, "backups"), dir, now: new Date("2026-12-28T10:15:30Z") });
-    expect(r.applied).toHaveLength(8);
+    expect(r.applied).toHaveLength(9);
     expect(r.backups.map((b) => path.basename(b))).toEqual([
-      "20261228-101530-before-002.sqlite", "20261228-101530-before-003.sqlite", "20261228-101530-before-004.sqlite", "20261228-101530-before-005.sqlite", "20261228-101530-before-006.sqlite", "20261228-101530-before-007.sqlite", "20261228-101530-before-008.sqlite", "20261228-101530-before-009.sqlite",
+      "20261228-101530-before-002.sqlite", "20261228-101530-before-003.sqlite", "20261228-101530-before-004.sqlite", "20261228-101530-before-005.sqlite", "20261228-101530-before-006.sqlite", "20261228-101530-before-007.sqlite", "20261228-101530-before-008.sqlite", "20261228-101530-before-009.sqlite", "20261228-101530-before-010.sqlite",
     ]);
     expect(fs.statSync(r.backups[0]).mode & 0o777).toBe(0o600);
     const copy = openDatabase(r.backups[0]);

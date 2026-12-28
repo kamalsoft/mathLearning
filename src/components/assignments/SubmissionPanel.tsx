@@ -8,8 +8,10 @@ const UPLOAD_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 
 // Shows the learner's latest submission (read-only) with teacher notes, or the answer form when none exists.
-export default function SubmissionPanel({ assignment, onChanged }: {
+// The review form is for admins only; the server answers learners' review attempts with 403.
+export default function SubmissionPanel({ assignment, canReview, onChanged }: {
   assignment: ClientAssignment;
+  canReview: boolean;
   onChanged: (s: ClientSubmission) => void;
 }) {
   const latest = assignment.submissions[assignment.submissions.length - 1];
@@ -17,7 +19,7 @@ export default function SubmissionPanel({ assignment, onChanged }: {
   return (
     <div className="space-y-6">
       <SubmissionResult assignment={assignment} submission={latest} />
-      <TeacherReview key={latest.id} assignmentId={assignment.id} submission={latest} onSaved={onChanged} />
+      {canReview && <TeacherReview key={latest.id} assignmentId={assignment.id} submission={latest} onSaved={onChanged} />}
     </div>
   );
 }
@@ -124,9 +126,7 @@ function SubmissionResult({ assignment, submission }: { assignment: ClientAssign
           <li key={r.n} className="rounded-lg bg-[#0b0f17] p-3 text-sm ring-1 ring-white/10">
             <p className="font-mono">Item {r.n} · {prompt(r.n)}</p>
             <p>Your answer: <span className="font-mono">{r.submitted || "(blank)"}</span> · <strong>{r.correct ? "Correct" : "Incorrect"}</strong></p>
-            {!r.correct && (
-              <p className="text-slate-300">Expected answer: <span className="font-mono">{r.expected}</span>{r.errorTag ? ` · Error: ${errorTagLabel(r.errorTag)}` : ""}</p>
-            )}
+            {!r.correct && r.errorTag && <p className="text-slate-300">Error: {errorTagLabel(r.errorTag)}</p>}
             {submission.teacher.items[String(r.n)] && (
               <p className="mt-1 whitespace-pre-line text-sky-200">Teacher: {submission.teacher.items[String(r.n)]}</p>
             )}

@@ -41,7 +41,7 @@ describe("migration 009", () => {
     const names = (t.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('leads','notification_rules','notification_outbox') ORDER BY name").all() as { name: string }[]).map((r) => r.name);
     expect(names).toEqual(["leads", "notification_outbox", "notification_rules"]);
     const v = t.db.prepare("SELECT max(version) AS v FROM schema_migrations").get() as { v: number };
-    expect(v.v).toBe(9);
+    expect(v.v).toBe(10); // migration 010 (sections) runs after 009
   });
 
   it("a lead survives deletion of its demo user (no cascade)", () => {

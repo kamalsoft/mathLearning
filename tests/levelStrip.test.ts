@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { learnLine, levelSummary, opensAfter, stageStatus } from "@/components/learn/levelStripModel";
+import { learnLine, levelSummary, opensAfter, sectionsDoneText, stageStatus } from "@/components/learn/levelStripModel";
 import { STAGE_CARDS } from "@/components/auth/LandingPage";
 import { StageMap } from "@/components/report/StageMap";
 
 describe("level helpers", () => {
+  it("writes the Learn header progress line", () => {
+    expect(sectionsDoneText(4, 6)).toBe("4 of 6 modules complete");
+    expect(sectionsDoneText(0, 7)).toBe("0 of 7 modules complete");
+  });
+
   it("marks current, unlocked and locked stages", () => {
     expect(stageStatus(2, 1)).toBe("unlocked");
     expect(stageStatus(2, 2)).toBe("current");

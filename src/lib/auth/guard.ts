@@ -2,10 +2,11 @@
 import { NextResponse } from "next/server";
 import { StateFileError } from "../atomicJson";
 import { userDataDir } from "../apiPaths";
-import { AccountError, type PublicUser } from "./userStore";
-import { getSessionUser, readSessionToken } from "./sessions";
+import { AccountError, demoExpired, type PublicUser } from "./userStore";
+import { clearSessionCookie, getSessionUser, readSessionToken } from "./sessions";
 import type { DemoSection } from "../demoAccess";
 import { demoSectionOpen } from "../demoAccessStore";
+import { endDemoVisitor } from "../demoStore";
 
 export interface AuthContext { user: PublicUser; userDir: string }
 
@@ -13,6 +14,13 @@ export async function requireUser(request: Request): Promise<AuthContext | NextR
   const token = readSessionToken(request);
   const user = token ? await getSessionUser(token) : null;
   if (!user) return NextResponse.json({ error: "Sign in required" }, { status: 401 });
+  // An expired demo ends here: its session, account and data are removed and the visitor starts a new demo.
+  if (demoExpired(user)) {
+    await endDemoVisitor(user.id);
+    const res = NextResponse.json({ error: "Your demo has ended. Start a new one.", demoEnded: true }, { status: 401 });
+    clearSessionCookie(res);
+    return res;
+  }
   return { user, userDir: userDataDir(user.id) };
 }
 

@@ -423,6 +423,23 @@ export function createDemoUser(now: Date, name = "Demo learner", saveLead?: (dem
   });
 }
 
+// A demo account is expired once it is older than DEMO_MAX_AGE_MS. Checked on every demo request, not only at sign-up.
+export const demoExpired = (u: { isDemo?: boolean; createdAt: string }, now = Date.now()): boolean =>
+  u.isDemo === true && now - Date.parse(u.createdAt) > DEMO_MAX_AGE_MS;
+
+// Removes demo accounts by id (SQLite rows cascade; JSON rewrites the users file). Non-demo ids are never removed.
+export function removeDemoUsers(ids: string[]): Promise<void> {
+  return serialize(() => {
+    if (ids.length === 0) return;
+    if (sqliteStore()) {
+      repo.deleteDemoUsers(getDb(), ids);
+      return;
+    }
+    const all = loadUsers();
+    writeJsonAtomic(USERS_FILE, { schemaVersion: 1, users: all.filter((u) => !(u.isDemo && ids.includes(u.id))) });
+  });
+}
+
 // Social sign-in. Profile defaults for accounts created by a provider; the learner can change them in settings.
 const SOCIAL_PROFILE: Profile = { ageBand: "25-44", studyLevel: "self-taught", goal: "", dailyMinutes: 15, timezone: "UTC", reminders: false };
 

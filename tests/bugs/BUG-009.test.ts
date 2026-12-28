@@ -14,7 +14,7 @@ describe("BUG-009 generated assignments use the template bank", () => {
 
   it("records the template, tier and rotation period on a generated assignment", async () => {
     const learner = randomUUID();
-    vi.mocked(requireSection).mockResolvedValue({ user: { id: learner, role: "learner", isDemo: false } as never, userDir: userDataDir(learner) });
+    vi.mocked(requireSection).mockResolvedValue({ user: { id: learner, role: "admin", isDemo: false } as never, userDir: userDataDir(learner) });
     const res = await POST(new Request("http://test/api/assignments", {
       method: "POST",
       headers: { "content-type": "application/json" },

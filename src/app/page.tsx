@@ -3,6 +3,7 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import type { DemoAccessConfig, DemoSection } from "@/lib/demoAccess";
+import { demoItemsShown, demoSectionShown } from "@/lib/demoAccess";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import { LandingPage, LevelsPage } from "@/components/auth/LandingPage";
 import DemoDetailsPage from "@/components/auth/DemoDetailsPage";
@@ -12,7 +13,8 @@ import { StudioProvider, useStudio, type Status } from "@/components/StudioProvi
 import { STAGE_CARDS } from "@/components/auth/LandingPage";
 import { nextUnlockText } from "@/lib/nextUnlock";
 import LearnHub from "@/components/learn/LearnHub";
-import { CurrentLevelCard } from "@/components/auth/CurrentLevelCard";
+import { sectionStatuses } from "@/lib/sections";
+import { firstOpenModule, moduleProgress, moduleStatuses } from "@/lib/learnOrder";
 import PracticePanel from "@/components/practice/PracticePanel";
 import ReportSuite from "@/components/report/ReportSuite";
 import AssignmentsPanel from "@/components/assignments/AssignmentsPanel";
@@ -37,7 +39,7 @@ const SYNC_TEXT: Record<Status, string> = {
   saved: "All changes saved",
   offline: "Saved on this device. Will sync when the server is reachable.",
   error: "Couldn't save. Try again.",
-  kept: "Your saved progress was kept. Some changes were not allowed yet.",
+  refused: "Some changes are not saved on the server yet. See Details.",
 };
 const SYNC_TONE: Record<Status, string> = {
   loading: "text-slate-400",
@@ -45,11 +47,9 @@ const SYNC_TONE: Record<Status, string> = {
   saved: "text-emerald-300",
   offline: "text-amber-300",
   error: "text-rose-300",
-  kept: "text-amber-300",
+  refused: "text-amber-300",
 };
 
-// Learn module that opens for each stage (see src/content/learn.ts).
-const STAGE_MODULE: Record<number, string> = { 1: "foundations", 2: "stage2", 3: "stage3", 4: "stage4", 5: "stage5" };
 
 type PublicView = "landing" | "levels" | "signup" | "signin" | "demo";
 
@@ -125,8 +125,10 @@ function LockedSection({ label }: { label: string }) {
 
 function Shell() {
   const [portion, setPortion] = useState<PortionId>("learn");
-  // Demo visitors only: which sections the admin has opened. Until it loads, nothing is greyed (the server still enforces).
+  // Demo visitors only: which sections the admin has opened. Until it loads, every demo section stays closed (fail closed).
   const [demoAccess, setDemoAccess] = useState<DemoAccessConfig | null>(null);
+  const [demoAccessFailed, setDemoAccessFailed] = useState(false);
+  const [demoAccessTry, setDemoAccessTry] = useState(0);
   useEffect(() => {
     const go = (e: Event) => setPortion((e as CustomEvent<PortionId>).detail);
     window.addEventListener("studio:navigate", go);
@@ -138,8 +140,12 @@ function Shell() {
   const isDemo = user?.isDemo === true;
   useEffect(() => {
     if (!isDemo) return;
-    fetch("/api/demo-access").then((r) => (r.ok ? r.json() : null)).then((j: DemoAccessConfig | null) => { if (j) setDemoAccess(j); }).catch(() => undefined);
-  }, [isDemo]);
+    setDemoAccessFailed(false);
+    fetch("/api/demo-access")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`demo access ${r.status}`))))
+      .then((j: DemoAccessConfig) => setDemoAccess(j))
+      .catch(() => setDemoAccessFailed(true));
+  }, [isDemo, demoAccessTry]);
   // ARIA tabs keyboard pattern: arrows and Home/End move focus and select the tab (automatic activation).
   const onTabKey = (e: KeyboardEvent<HTMLElement>) => {
     const ids = tabs.map((t) => t.id);
@@ -154,12 +160,17 @@ function Shell() {
     setPortion(ids[next]);
     document.getElementById(`portion-tab-${ids[next]}`)?.focus();
   };
-  const isLocked = (id: PortionId) => isDemo && demoAccess !== null && id !== "admin" && !demoAccess.sections[id as DemoSection];
+  const isLocked = (id: PortionId) => isDemo && id !== "admin" && !demoSectionShown(demoAccess, id as DemoSection);
   const lockedHere = isLocked(portion);
-  // Demo visitors see only the items the admin ticked; everyone else sees all of them.
-  const demoItems = isDemo && demoAccess !== null ? demoAccess.items : null;
+  const demoPending = isDemo && demoAccess === null;
+  // Demo visitors see only the items the admin ticked (none until the config loads); everyone else sees all of them.
+  const demoList = (section: DemoSection) => demoItemsShown(demoAccess, section);
+  const demoItems = isDemo ? { learn: demoList("learn"), practice: demoList("practice"), assignments: demoList("assignments"), report: demoList("report"), settings: demoList("settings") } : null;
   // Same rule as assignmentLevel in src/lib/assignments.ts, inlined because that module imports node:crypto.
   const level = state ? Math.max(1, ...state.unlocked.map((s) => SKILL_STAGE[s])) : null;
+  // Learn opens at the first module not yet complete (from the section gate); demo visitors always start at Foundations.
+  const learnStatuses = state ? moduleStatuses(sectionStatuses(state, rules, path, isDemo)) : [];
+  const startModule = isDemo || !state ? "foundations" : firstOpenModule(moduleProgress(sectionStatuses(state, rules, path, isDemo)));
   const stageTitle = STAGE_CARDS.find((c) => c.stage === level)?.title;
   const nextText = state ? nextUnlockText(state, rules, path) : null;
   return (
@@ -203,17 +214,24 @@ function Shell() {
       </header>
 
       <div id="portion-panel" role="tabpanel" aria-labelledby={`portion-tab-${portion}`} className="space-y-6">
-      {lockedHere && <LockedSection label={tabs.find((t) => t.id === portion)?.label ?? ""} />}
-      {!lockedHere && portion === "learn" && (state && level !== null
-        ? <CurrentLevelCard level={level} />
-        : null)}
-      {!lockedHere && portion === "learn" && (state
-        ? <LearnHub key={level} startModuleId={isDemo ? "foundations" : STAGE_MODULE[level ?? 1]} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />
+      {demoPending && (
+        <section aria-live="polite" className="space-y-3 rounded-xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">
+          {demoAccessFailed ? (
+            <>
+              <p className="text-slate-300">Demo access is not available right now.</p>
+              <button type="button" className="btn min-h-10" onClick={() => setDemoAccessTry((n) => n + 1)}>Try again</button>
+            </>
+          ) : <p className="text-slate-400">Loading your demo…</p>}
+        </section>
+      )}
+      {!demoPending && lockedHere && <LockedSection label={tabs.find((t) => t.id === portion)?.label ?? ""} />}
+      {!demoPending && !lockedHere && portion === "learn" && (state
+        ? <LearnHub key={`${level}`} startModuleId={startModule} statuses={learnStatuses} rules={rules} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />
         : <p className="text-slate-400">Loading your level…</p>)}
-      {!lockedHere && portion === "practice" && <PracticePanel onOpenLearn={() => setPortion("learn")} allowedSkills={demoItems ? (demoItems.practice as SkillId[]) : undefined} />}
-      {!lockedHere && portion === "assignments" && <AssignmentsPanel demoItems={demoItems?.assignments} />}
-      {!lockedHere && portion === "report" && <ReportSuite shown={demoItems?.report} />}
-      {!lockedHere && portion === "settings" && <SettingsPanel shown={demoItems?.settings} />}
+      {!demoPending && !lockedHere && portion === "practice" && <PracticePanel onOpenLearn={() => setPortion("learn")} allowedSkills={demoItems ? (demoItems.practice as SkillId[]) : undefined} />}
+      {!demoPending && !lockedHere && portion === "assignments" && <AssignmentsPanel demoItems={demoItems?.assignments} />}
+      {!demoPending && !lockedHere && portion === "report" && <ReportSuite shown={demoItems?.report} />}
+      {!demoPending && !lockedHere && portion === "settings" && <SettingsPanel shown={demoItems?.settings} />}
       {portion === "admin" && user?.role === "admin" && <AdminPanel />}
       </div>
     </main>

@@ -1,4 +1,5 @@
 import { HISTORY_KEEP, SKILL_ORDER } from "./skills";
+import { ERRORS_SECTION, FOUNDATIONS_ITEMS } from "./sections";
 import type { LearnerState } from "@/core/types";
 
 export const MAX_BODY_BYTES = 256 * 1024;
@@ -15,6 +16,31 @@ function skillProblem(id: string, p: unknown): string | null {
   if (!(dueAt === null || isIso(dueAt))) return `skills.${id}: dueAt must be ISO or null`;
   if (!(lastPracticedAt === null || isIso(lastPracticedAt))) return `skills.${id}: lastPracticedAt must be ISO or null`;
   if (!isCount(mod9Checks)) return `skills.${id}: mod9Checks invalid`;
+  return null;
+}
+
+const isSectionOverride = (o: unknown): boolean => {
+  if (typeof o !== "object" || o === null) return false;
+  const { section, by, at, note } = o as Record<string, unknown>;
+  return Number.isInteger(section) && (section as number) >= 1 && (section as number) <= ERRORS_SECTION
+    && typeof by === "string" && isIso(at) && typeof note === "string" && note.length <= 200;
+};
+
+// Shape of the stored or submitted sections record. Returns the first problem (naming the field) or null.
+export function sectionsProblem(sections: unknown): string | null {
+  if (typeof sections !== "object" || sections === null || Array.isArray(sections)) return "sections must be an object";
+  const { foundationsCheck, overrides } = sections as Record<string, unknown>;
+  if (foundationsCheck !== undefined) {
+    const f = foundationsCheck as Record<string, unknown>;
+    if (typeof f !== "object" || f === null || Array.isArray(f)) return "sections.foundationsCheck must be an object";
+    if (!isCount(f.correct) || (f.correct as number) > FOUNDATIONS_ITEMS || f.total !== FOUNDATIONS_ITEMS || !isCount(f.attempts)
+      || typeof f.passed !== "boolean" || !(f.passedAt === null || isIso(f.passedAt))) return "sections.foundationsCheck is invalid";
+  }
+  if (overrides !== undefined) {
+    if (!Array.isArray(overrides)) return "sections.overrides must be a list";
+    const bad = overrides.findIndex((o) => !isSectionOverride(o));
+    if (bad !== -1) return `sections.overrides[${bad}] must have section 1 to ${ERRORS_SECTION}, by, at (ISO), note`;
+  }
   return null;
 }
 
@@ -38,6 +64,10 @@ export function validateLearnerState(input: unknown): string | null {
   if (!Object.values(s.openErrorTags).every(isCount)) return "openErrorTags values must be non-negative integers";
   if (!Number.isInteger(s.zeroHintStreak) || !Number.isInteger(s.bestZeroHintStreak)) return "streaks must be integers";
   if (!Array.isArray(s.recentLatencyMs) || s.recentLatencyMs.length > 50 || !s.recentLatencyMs.every(isCount)) return "recentLatencyMs invalid";
+  if (s.sections !== undefined) {
+    const problem = sectionsProblem(s.sections);
+    if (problem) return problem;
+  }
   if (typeof s.updatedAt !== "string" || Number.isNaN(Date.parse(s.updatedAt))) return "updatedAt must be ISO";
   return null;
 }

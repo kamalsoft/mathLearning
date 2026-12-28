@@ -51,6 +51,35 @@ export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp
         </div>
       </div>
 
+      <section aria-labelledby="video-title" className="landing-edge min-w-0 rounded-2xl">
+        <div className="landing-panel landing-inner min-w-0 space-y-4 p-5 sm:p-6">
+          <div className="space-y-1">
+            <h2 id="video-title" className="landing-display text-2xl font-semibold text-slate-100">See 413 × 2 worked out</h2>
+            <p className="text-sm text-slate-300">A short demo of the right-to-left method. Press play to watch it with its own sound.</p>
+          </div>
+          <video
+            className="w-full rounded-xl"
+            src="/demo-video.mp4"
+            controls
+            preload="metadata"
+            playsInline
+            aria-describedby="video-transcript"
+          >
+            Your browser cannot play this video. The steps are listed in the transcript below.
+          </video>
+          <details id="video-transcript" className="text-sm text-slate-300">
+            <summary className="min-h-10 cursor-pointer py-2 font-medium text-slate-200">Video transcript</summary>
+            <ol className="list-decimal space-y-1 pl-5">
+              <li>Add a leading zero so every digit has a right-hand neighbour: 413 becomes 0413.</li>
+              <li>Double the 3: 6. Nothing sits on its right.</li>
+              <li>Double the 1: 2. The 3 on its right is under 5, so add nothing.</li>
+              <li>Double the 4: 8. The 1 on its right is under 5, so add nothing.</li>
+              <li>413 × 2 = 826.</li>
+            </ol>
+          </details>
+        </div>
+      </section>
+
       <section aria-labelledby="method-title" className="min-w-0 space-y-5">
         <h2 id="method-title" className="landing-display text-3xl font-semibold text-slate-100">How the method works</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

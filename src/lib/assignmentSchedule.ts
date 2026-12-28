@@ -58,6 +58,21 @@ export function periodKey(now: Date, schedule: Schedule): string {
   return periodStart(now, schedule);
 }
 
+// The next rotation day strictly after today (UTC), as YYYY-MM-DD.
+export function nextPeriodStart(now: Date, schedule: Schedule): string {
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  const today = Date.UTC(y, m, now.getUTCDate());
+  let next: number;
+  if (schedule.mode === "weekly") {
+    next = today + (((schedule.weekday - now.getUTCDay() + 7) % 7) || 7) * DAY_MS;
+  } else {
+    next = nthWeekday(y, m, schedule.weekday, schedule.week);
+    if (next <= today) next = nthWeekday(y, m + 1, schedule.weekday, schedule.week);
+  }
+  return new Date(next).toISOString().slice(0, 10);
+}
+
 // True when assignedAt is strictly after the date six calendar months before now (month-end clamped).
 export function isWithinSixMonths(assignedAt: string, now: Date): boolean {
   const at = Date.parse(assignedAt);
