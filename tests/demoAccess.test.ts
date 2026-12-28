@@ -8,6 +8,7 @@ import { requireSection, requireSubmitting } from "@/lib/auth/guard";
 import { createSession } from "@/lib/auth/sessions";
 import { startDemoVisitor } from "@/lib/demoStore";
 import { demoSeedState } from "@/lib/demo";
+import { emptyProgress } from "@/lib/skills";
 import { POST as signup } from "@/app/api/auth/signup/route";
 import { POST as signin } from "@/app/api/auth/signin/route";
 import { GET as me, PATCH as patchMe } from "@/app/api/auth/me/route";
@@ -241,5 +242,24 @@ describe("demo visitors' items", () => {
     expect(demoItemShown("settings", "account")).toBe(false);
     fs.writeFileSync(path.join(DATA_DIR, "demo-access.json"), "{not json");
     expect(demoItemShown("settings", "appearance")).toBe(false);
+  });
+});
+
+describe("demo practice limit", () => {
+  it("a demo visitor's progress save is refused for a skill outside the ticked list, and accepted inside it", async () => {
+    const cookie = await demoCookie();
+    storeDemoAccess({ ...only("practice"), items: { ...DEFAULT_DEMO_ITEMS, practice: ["eleven_add"] } });
+    const got = await stateGet(reqJson("/api/state", "GET", undefined, cookie));
+    const base = (await got.json()) as { skills: Record<string, { attempts: number }>; updatedAt: string };
+    const later = new Date(Date.parse(base.updatedAt) + 1000).toISOString();
+    const touch = (skill: string) => {
+      const p = base.skills[skill] ?? emptyProgress();
+      return { ...base, updatedAt: later, skills: { ...base.skills, [skill]: { ...p, attempts: p.attempts + 1 } } };
+    };
+
+    const refused = await statePut(reqJson("/api/state", "PUT", touch("mod9"), cookie));
+    expect(refused.status).toBe(403);
+    const allowed = await statePut(reqJson("/api/state", "PUT", touch("eleven_add"), cookie));
+    expect(allowed.status).toBe(200);
   });
 });

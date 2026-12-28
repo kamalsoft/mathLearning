@@ -6,7 +6,8 @@ import { readJsonBody, validateLearnerState } from "@/lib/validateState";
 import { requireSection } from "@/lib/auth/guard";
 import { canAdvance, type RulesConfig } from "@/lib/rules";
 import { loadRules } from "@/lib/rulesStore";
-import { orderFor, stageFor } from "@/lib/skills";
+import { orderFor, stageFor, SKILL_ORDER } from "@/lib/skills";
+import { demoItemsFor } from "@/lib/demoAccessStore";
 import { loadPath } from "@/lib/pathStore";
 import type { PathConfig } from "@/lib/path";
 import { persistLearnerState, readStoredState } from "@/lib/userDataStore";
@@ -53,6 +54,14 @@ export async function PUT(request: Request) {
   }
   if (stored && Date.parse(incoming.updatedAt) < Date.parse(stored.updatedAt)) {
     return NextResponse.json({ error: "stale write: server has a newer state" }, { status: 409 });
+  }
+  // Demo visitors may change progress only for the skills the admin ticked.
+  if (auth.user.isDemo) {
+    const allowed = demoItemsFor("practice");
+    const touched = SKILL_ORDER.filter((s) => JSON.stringify(incoming.skills?.[s] ?? null) !== JSON.stringify(stored?.skills?.[s] ?? null));
+    if (touched.some((s) => !allowed.includes(s))) {
+      return NextResponse.json({ error: "Available after you sign up to the app", section: "practice" }, { status: 403 });
+    }
   }
 
   // Strict gate: every newly unlocked skill must have its predecessor pass the admin rules.

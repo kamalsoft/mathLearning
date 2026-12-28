@@ -153,7 +153,7 @@ function Shell() {
         ? <CurrentLevelCard level={level} skills={state.skills} />
         : null)}
       {!lockedHere && portion === "learn" && (state
-        ? <LearnHub key={level} startModuleId={STAGE_MODULE[level ?? 1]} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />
+        ? <LearnHub key={level} startModuleId={isDemo ? "foundations" : STAGE_MODULE[level ?? 1]} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />
         : <p className="text-slate-400">Loading your level…</p>)}
       {!lockedHere && portion === "practice" && <PracticePanel onOpenLearn={() => setPortion("learn")} allowedSkills={demoItems ? (demoItems.practice as SkillId[]) : undefined} />}
       {!lockedHere && portion === "assignments" && <AssignmentsPanel demoItems={demoItems?.assignments} />}

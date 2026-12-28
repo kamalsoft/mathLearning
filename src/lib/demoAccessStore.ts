@@ -18,13 +18,18 @@ export function demoSectionOpen(section: DemoSection, file: string = DEMO_ACCESS
   }
 }
 
+// The items ticked for one section. Unreadable file = no items (fail closed).
+export function demoItemsFor(section: DemoSection, file: string = DEMO_ACCESS_FILE): string[] {
+  try {
+    return loadDemoAccess(file).items[section];
+  } catch {
+    return [];
+  }
+}
+
 // Whether one item inside a section is ticked for demo visitors. Unreadable file = not shown (fail closed).
 export function demoItemShown(section: DemoSection, item: string, file: string = DEMO_ACCESS_FILE): boolean {
-  try {
-    return loadDemoAccess(file).items[section].includes(item);
-  } catch {
-    return false;
-  }
+  return demoItemsFor(section, file).includes(item);
 }
 
 // The caller has validated the object with validateDemoAccess.

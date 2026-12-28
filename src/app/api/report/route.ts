@@ -7,6 +7,7 @@ import { SKILL_ORDER, type SkillId } from "@/lib/skills";
 import { readJsonBody } from "@/lib/validateState";
 import { appendAttempt, appendSessionLog, readAttempts } from "@/lib/userDataStore";
 import { StoreValidationError } from "@/lib/db/errors";
+import { demoItemsFor } from "@/lib/demoAccessStore";
 
 export const runtime = "nodejs";
 
@@ -62,6 +63,9 @@ export async function POST(request: Request) {
       const e = body.entry as Record<string, unknown> | undefined;
       if (typeof e !== "object" || e === null || typeof e.skill !== "string" || !SKILL_ORDER.includes(e.skill as never) || typeof e.correct !== "boolean") {
         return NextResponse.json({ error: "entry must name a valid skill and correct flag" }, { status: 422 });
+      }
+      if (auth.user.isDemo && !demoItemsFor("practice").includes(e.skill)) {
+        return NextResponse.json({ error: "Available after you sign up to the app", section: "practice" }, { status: 403 });
       }
       // Copy only known fields; never persist whatever else the client sent.
       appendSessionLog(auth.userDir, {
