@@ -17,8 +17,10 @@ import BadgesPanel from "../progress/BadgesPanel";
 import ProgressChart from "./ProgressChart";
 import { weeklySeries } from "@/lib/progressSeries";
 
-export default function ReportSuite() {
+// shown: demo visitors only; the parts the admin ticked. Undefined = every part.
+export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
   const { state } = useStudio();
+  const has = (part: string) => !shown || shown.includes(part);
   const [attempts, setAttempts] = useState<AttemptSummary[]>([]);
   const [openTag, setOpenTag] = useState<ErrorTag | null>(null);
 
@@ -39,8 +41,8 @@ export default function ReportSuite() {
     <div className="space-y-8">
       <BannerStack />
       {firstRun && <p className="text-sm text-slate-400">Finish a drill to see your index.</p>}
-      <BadgesPanel />
-      <section className="grid gap-4 lg:grid-cols-[220px_1fr]">
+      {has("index") && <BadgesPanel />}
+      {has("index") && <section className="grid gap-4 lg:grid-cols-[220px_1fr]">
         <div className="rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">
           <p className="text-xs uppercase tracking-wide text-slate-400">Composite mastery index</p>
           <p className="mt-2 font-mono text-6xl text-sky-200">{idx.score}</p>
@@ -60,9 +62,9 @@ export default function ReportSuite() {
           ))}
           <p className="pt-2 text-xs text-slate-400">Best zero-hint streak: {state.bestZeroHintStreak}. Speed compares your recent drills with your own history.</p>
         </div>
-      </section>
+      </section>}
 
-      <section className="space-y-3" aria-label="Skill mastery">
+      {has("skills") && <section className="space-y-3" aria-label="Skill mastery">
         <h2 className="text-lg font-semibold">Skill mastery</h2>
         <div className="overflow-x-auto rounded-xl ring-1 ring-white/10">
           <table className="w-full text-sm">
@@ -89,9 +91,9 @@ export default function ReportSuite() {
             </tbody>
           </table>
         </div>
-      </section>
+      </section>}
 
-      <section className="grid gap-6 lg:grid-cols-2">
+      {has("errors") && <section className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-3" aria-label="Error heatmap">
           <h2 className="text-lg font-semibold">Error heatmap</h2>
           <p className="text-sm text-slate-400">Click a tag to open its micro-diagram and a 3-item targeted quiz.</p>
@@ -128,7 +130,7 @@ export default function ReportSuite() {
             </ul>
           )}
         </div>
-      </section>
+      </section>}
 
       <Capstone week={week} />
 
@@ -136,9 +138,9 @@ export default function ReportSuite() {
 
       <ProgressChart series={weeklySeries(attempts)} />
 
-      <AssignmentTracking />
+      {has("assignments") && <AssignmentTracking />}
 
-      <section className="space-y-3" aria-label="Attempt history">
+      {has("history") && <section className="space-y-3" aria-label="Attempt history">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Attempt history</h2>
           <div className="flex gap-2">
@@ -168,7 +170,7 @@ export default function ReportSuite() {
             </table>
           </div>
         )}
-      </section>
+      </section>}
 
       {openTag && <ErrorModal tag={openTag} onClose={() => setOpenTag(null)} />}
     </div>

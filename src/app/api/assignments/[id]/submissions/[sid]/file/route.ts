@@ -4,13 +4,13 @@ import { NextResponse } from "next/server";
 import { getSubmission } from "@/lib/assignmentStore";
 import { uploadPath } from "@/lib/assignmentUpload";
 import { isUuid } from "@/lib/assignmentHttp";
-import { requireSection } from "@/lib/auth/guard";
+import { requireSubmitting } from "@/lib/auth/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; sid: string }> }) {
-  const auth = await requireSection(request, "assignments");
+  const auth = await requireSubmitting(request, "assignments");
   if (auth instanceof NextResponse) return auth;
   const { id, sid } = await params;
   if (!isUuid(id) || !isUuid(sid)) return NextResponse.json({ error: "ids must be UUIDs" }, { status: 400 });

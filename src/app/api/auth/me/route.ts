@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { authErrorResponse, requireUser } from "@/lib/auth/guard";
 import { updateUser } from "@/lib/auth/userStore";
-import { demoSectionOpen } from "@/lib/demoAccessStore";
+import { demoItemShown, demoSectionOpen } from "@/lib/demoAccessStore";
 import { readJsonBody } from "@/lib/validateState";
 
 export const runtime = "nodejs";
@@ -25,7 +25,7 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "body must be a JSON object" }, { status: 422 });
   }
   const profileEdit = body.name !== undefined || body.profile !== undefined;
-  if (auth.user.isDemo && profileEdit && !demoSectionOpen("settings")) {
+  if (auth.user.isDemo && profileEdit && (!demoSectionOpen("settings") || !demoItemShown("settings", "account"))) {
     return NextResponse.json({ error: "Available after you sign up to the app", section: "settings" }, { status: 403 });
   }
   try {

@@ -92,15 +92,17 @@ function AppearanceSection() {
   );
 }
 
-export default function SettingsPanel() {
+// shown: demo visitors only; 'appearance' and 'account' (name and profile). Undefined = both.
+export default function SettingsPanel({ shown }: { shown?: string[] } = {}) {
   const { user, refresh, signOut } = useAuth();
   if (!user) return null;
-  return <SettingsForm key={user.id} initial={valuesFromUser(user)} email={user.email} role={user.role} refresh={refresh} signOut={signOut} />;
+  return <SettingsForm key={user.id} initial={valuesFromUser(user)} email={user.email} role={user.role} refresh={refresh} signOut={signOut} shown={shown} />;
 }
 
-function SettingsForm({ initial, email, role, refresh, signOut }: {
-  initial: ProfileFormValues; email: string; role: string; refresh: () => Promise<void>; signOut: () => Promise<void>;
+function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
+  initial: ProfileFormValues; email: string; role: string; refresh: () => Promise<void>; signOut: () => Promise<void>; shown?: string[];
 }) {
+  const has = (part: string) => !shown || shown.includes(part);
   const uid = useId();
   const [values, setValues] = useState<ProfileFormValues>(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -149,17 +151,17 @@ function SettingsForm({ initial, email, role, refresh, signOut }: {
         <p className="text-sm text-slate-400">Change how your account and daily practice are set up.</p>
       </div>
 
-      <AppearanceSection />
+      {has("appearance") && <AppearanceSection />}
 
-      <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+      {has("account") && <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
         <h3 className="text-sm font-semibold text-slate-200">Account</h3>
         <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-[120px_1fr]">
           <dt className="text-slate-400">Email</dt><dd className="text-slate-200">{email}</dd>
           <dt className="text-slate-400">Role</dt><dd className="capitalize text-slate-200">{role}</dd>
         </dl>
-      </div>
+      </div>}
 
-      <form onSubmit={save} noValidate className="space-y-6">
+      {has("account") && <form onSubmit={save} noValidate className="space-y-6">
         <FormStatus message={message?.text ?? null} tone={message?.tone ?? "ok"} />
         <div className="space-y-1">
           <Field id={`${uid}-name`} label="Name" error={errors.name}>
@@ -180,7 +182,7 @@ function SettingsForm({ initial, email, role, refresh, signOut }: {
           <button type="button" className="btn min-h-10 px-5" onClick={() => void signOut()}>Sign out</button>
           <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
         </div>
-      </form>
+      </form>}
 
       <Inbox />
     </section>

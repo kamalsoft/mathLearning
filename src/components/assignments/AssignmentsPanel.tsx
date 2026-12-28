@@ -10,7 +10,11 @@ import SubmissionPanel from "./SubmissionPanel";
 const NEW_COUNT = 12;
 const SEED_SPACE = 4294967296; // the server accepts seeds from 0 to 2^32 - 1
 
-export default function AssignmentsPanel() {
+// demoItems: demo visitors only; their allowed parts ('print', 'download'). Demo visitors never get the submission panel.
+export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] } = {}) {
+  const demo = demoItems !== undefined;
+  const canPrint = !demo || demoItems.includes("print");
+  const canDownload = !demo || demoItems.includes("download");
   const { user } = useAuth();
   const isAdmin = user?.role === "admin";
   const [list, setList] = useState<ClientAssignment[] | null>(null);
@@ -119,13 +123,13 @@ export default function AssignmentsPanel() {
             <p className="text-sm text-slate-300">Why this level: this assignment uses the skills you have unlocked at Stage {selected.level}{" "}
               {selected.skills.length > 0 ? `(${selected.skills.map((s) => SKILL_LABEL[s]).join(", ")}).` : "."}</p>
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" className="btn min-h-10" onClick={() => window.print()}>Print</button>
-              <button type="button" className="btn min-h-10" onClick={() => void downloadPdf()}>Download PDF</button>
-              <label className="flex min-h-10 items-center gap-2 text-sm">
+              {canPrint && <button type="button" className="btn min-h-10" onClick={() => window.print()}>Print</button>}
+              {canDownload && <button type="button" className="btn min-h-10" onClick={() => void downloadPdf()}>Download PDF</button>}
+              {!demo && <label className="flex min-h-10 items-center gap-2 text-sm">
                 <input type="checkbox" checked={includeKey && isAdmin} disabled={!isAdmin} onChange={(e) => setIncludeKey(e.target.checked)} className="size-4 disabled:opacity-50" />
                 Include teacher answer key in the PDF
                 {!isAdmin && <span className="text-xs text-slate-400">Answer key is for the administrator.</span>}
-              </label>
+              </label>}
             </div>
           </div>
 
@@ -144,9 +148,9 @@ export default function AssignmentsPanel() {
             </ol>
           </article>
 
-          <div className="no-print">
+          {!demo && <div className="no-print">
             <SubmissionPanel key={selected.id} assignment={selected} onChanged={(sub) => onSubmissionChanged(selected.id, sub)} />
-          </div>
+          </div>}
         </div>
       )}
     </section>

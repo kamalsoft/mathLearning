@@ -14,7 +14,8 @@ import ReportSuite from "@/components/report/ReportSuite";
 import AssignmentsPanel from "@/components/assignments/AssignmentsPanel";
 import SettingsPanel from "@/components/settings/SettingsPanel";
 import AdminPanel from "@/components/admin/AdminPanel";
-import { SKILL_LABEL, SKILL_STAGE } from "@/lib/skills";
+import { SKILL_LABEL, SKILL_STAGE, type SkillId } from "@/lib/skills";
+import { LEARN_MODULES } from "@/content/learn";
 
 const PORTIONS = [
   { id: "learn", label: "Learn" },
@@ -116,6 +117,8 @@ function Shell() {
   }, [isDemo]);
   const isLocked = (id: PortionId) => isDemo && demoAccess !== null && id !== "admin" && !demoAccess.sections[id as DemoSection];
   const lockedHere = isLocked(portion);
+  // Demo visitors see only the items the admin ticked; everyone else sees all of them.
+  const demoItems = isDemo && demoAccess !== null ? demoAccess.items : null;
   // Same rule as assignmentLevel in src/lib/assignments.ts, inlined because that module imports node:crypto.
   const level = state ? Math.max(1, ...state.unlocked.map((s) => SKILL_STAGE[s])) : null;
   return (
@@ -150,12 +153,12 @@ function Shell() {
         ? <CurrentLevelCard level={level} skills={state.skills} />
         : null)}
       {!lockedHere && portion === "learn" && (state
-        ? <LearnHub key={level} startModuleId={STAGE_MODULE[level ?? 1]} />
+        ? <LearnHub key={level} startModuleId={STAGE_MODULE[level ?? 1]} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />
         : <p className="text-slate-400">Loading your level…</p>)}
-      {!lockedHere && portion === "practice" && <PracticePanel onOpenLearn={() => setPortion("learn")} />}
-      {!lockedHere && portion === "assignments" && <AssignmentsPanel />}
-      {!lockedHere && portion === "report" && <ReportSuite />}
-      {!lockedHere && portion === "settings" && <SettingsPanel />}
+      {!lockedHere && portion === "practice" && <PracticePanel onOpenLearn={() => setPortion("learn")} allowedSkills={demoItems ? (demoItems.practice as SkillId[]) : undefined} />}
+      {!lockedHere && portion === "assignments" && <AssignmentsPanel demoItems={demoItems?.assignments} />}
+      {!lockedHere && portion === "report" && <ReportSuite shown={demoItems?.report} />}
+      {!lockedHere && portion === "settings" && <SettingsPanel shown={demoItems?.settings} />}
       {portion === "admin" && user?.role === "admin" && <AdminPanel />}
     </main>
   );

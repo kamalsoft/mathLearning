@@ -11,15 +11,25 @@ import BannerStack from "../progress/BannerStack";
 import Sprint from "./Sprint";
 import { selectNext } from "@/lib/session";
 import { mulberry32 } from "@/lib/drillGen";
-import type { DrillSpec } from "@/core/types";
+import type { DrillSpec, LearnerState } from "@/core/types";
 
 interface Item { id: number; skill: SkillId; spec: DrillSpec; reason: string }
 
-export default function PracticePanel({ onOpenLearn }: { onOpenLearn: () => void }) {
-  const { state, answer, setActiveSkill, kernel, path } = useStudio();
+// Demo view of the learner state: only the allowed unlocked skills, and an active skill that is one of them.
+function restrictToSkills(state: LearnerState, allowed: SkillId[]): LearnerState {
+  const unlocked = state.unlocked.filter((s) => allowed.includes(s));
+  const activeSkill = unlocked.includes(state.activeSkill) ? state.activeSkill : (unlocked[0] ?? state.activeSkill);
+  return { ...state, unlocked, activeSkill };
+}
+
+// allowedSkills: demo visitors only; the skills the admin ticked. Undefined = every skill.
+export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLearn: () => void; allowedSkills?: SkillId[] }) {
+  const { state: fullState, answer, setActiveSkill, kernel, path } = useStudio();
+  const state = fullState && allowedSkills ? restrictToSkills(fullState, allowedSkills) : fullState;
   const [item, setItem] = useState<Item | null>(null);
   const [counter, setCounter] = useState(0);
   if (!state) return <p className="text-slate-400">Loading your progress…</p>;
+  if (allowedSkills && state.unlocked.length === 0) return <p className="text-slate-400">None of the skills the administrator opened for the demo are unlocked yet.</p>;
 
   const now = new Date();
   const week = weekOf(state, now);

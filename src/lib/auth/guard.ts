@@ -24,6 +24,14 @@ export async function requireAdmin(request: Request): Promise<AuthContext | Next
 }
 
 // Learners and admins always pass. A demo account passes only when the admin has switched the section on.
+// Demo visitors never submit or upload work, whatever the section switch says. Learners and admins pass.
+export async function requireSubmitting(request: Request, section: DemoSection): Promise<AuthContext | NextResponse> {
+  const ctx = await requireUser(request);
+  if (ctx instanceof NextResponse) return ctx;
+  if (!ctx.user.isDemo) return ctx;
+  return NextResponse.json({ error: "Available after you sign up to the app", section }, { status: 403 });
+}
+
 export async function requireSection(request: Request, section: DemoSection): Promise<AuthContext | NextResponse> {
   const ctx = await requireUser(request);
   if (ctx instanceof NextResponse) return ctx;

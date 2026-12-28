@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "@/lib/apiPaths";
-import { DEFAULT_DEMO_ACCESS, DemoAccessError, validateDemoAccess, type DemoSection } from "@/lib/demoAccess";
-import { loadDemoAccess, storeDemoAccess } from "@/lib/demoAccessStore";
-import { requireSection } from "@/lib/auth/guard";
+import { DEFAULT_DEMO_ACCESS, DEFAULT_DEMO_ITEMS, DemoAccessError, validateDemoAccess, type DemoSection } from "@/lib/demoAccess";
+import { demoItemShown, loadDemoAccess, storeDemoAccess } from "@/lib/demoAccessStore";
+import { requireSection, requireSubmitting } from "@/lib/auth/guard";
 import { createSession } from "@/lib/auth/sessions";
 import { startDemoVisitor } from "@/lib/demoStore";
 import { demoSeedState } from "@/lib/demo";
@@ -54,6 +54,7 @@ beforeEach(() => {
 const only = (...on: DemoSection[]) => ({
   schemaVersion: 1 as const,
   sections: { learn: false, practice: false, assignments: false, report: false, settings: false, ...Object.fromEntries(on.map((s) => [s, true])) } as Record<DemoSection, boolean>,
+  items: DEFAULT_DEMO_ITEMS,
 });
 
 async function demoCookie(): Promise<string> {
@@ -80,7 +81,7 @@ describe("validateDemoAccess", () => {
       { ...DEFAULT_DEMO_ACCESS, extra: true },
       { ...DEFAULT_DEMO_ACCESS, sections: { ...DEFAULT_DEMO_ACCESS.sections, admin: true } },
       { ...DEFAULT_DEMO_ACCESS, sections: { ...DEFAULT_DEMO_ACCESS.sections, learn: "yes" } },
-      { schemaVersion: 1, sections: { learn: true, practice: true, assignments: false, report: false } },
+      { schemaVersion: 1, sections: { learn: true, practice: true, assignments: false, report: false }, items: DEFAULT_DEMO_ITEMS },
       { ...DEFAULT_DEMO_ACCESS, schemaVersion: 2 },
       [], null, "demo",
     ];
@@ -196,5 +197,49 @@ describe("gated routes", () => {
     storeDemoAccess(only());
     expect((await rulesGet(reqJson("/api/rules", "GET", undefined, cookie))).status).toBe(200);
     expect((await me(reqJson("/api/auth/me", "GET", undefined, cookie))).status).toBe(200);
+  });
+});
+
+describe("demo item lists", () => {
+  it("defaults to every Learn module and practice skill when items are missing", () => {
+    const cfg = validateDemoAccess({ schemaVersion: 1, sections: DEFAULT_DEMO_ACCESS.sections });
+    expect(cfg.items).toEqual(DEFAULT_DEMO_ITEMS);
+  });
+
+  it("keeps the selected items in canonical order", () => {
+    const cfg = validateDemoAccess({ ...only("learn", "practice"), items: { learn: ["stage2", "foundations"], practice: ["mod9", "eleven_add"] } });
+    expect(cfg.items.learn).toEqual(DEFAULT_DEMO_ITEMS.learn.filter((id) => ["foundations", "stage2"].includes(id)));
+    expect(cfg.items.practice).toEqual(DEFAULT_DEMO_ITEMS.practice.filter((id) => ["eleven_add", "mod9"].includes(id)));
+  });
+
+  it("rejects unknown, duplicate and empty item lists", () => {
+    expect(() => validateDemoAccess({ ...only("practice"), items: { practice: ["nope"] } })).toThrow(DemoAccessError);
+    expect(() => validateDemoAccess({ ...only("practice"), items: { practice: ["mod9", "mod9"] } })).toThrow(DemoAccessError);
+    expect(() => validateDemoAccess({ ...only("learn"), items: { learn: [] } })).toThrow(DemoAccessError);
+    expect(() => validateDemoAccess({ ...only("learn"), items: { other: ["foundations"] } })).toThrow(DemoAccessError);
+  });
+});
+
+describe("demo visitors' items", () => {
+  it("a demo visitor is refused submissions even when the assignments switch is on", async () => {
+    const cookie = await demoCookie();
+    storeDemoAccess(only("assignments"));
+    const res = await requireSubmitting(reqJson("/x", "POST", undefined, cookie), "assignments");
+    expect(res).toBeInstanceOf(Response);
+    expect((res as Response).status).toBe(403);
+    expect(await (res as Response).json()).toEqual({ error: DENIED, section: "assignments" });
+  });
+
+  it("a learner can still submit", async () => {
+    const { learner } = await learnerAndAdmin();
+    expect(await requireSubmitting(reqJson("/x", "POST", undefined, learner), "assignments")).toMatchObject({ user: { role: "learner" } });
+  });
+
+  it("demoItemShown reads the ticked items and fails closed on an unreadable file", () => {
+    storeDemoAccess({ ...only("settings"), items: { ...DEFAULT_DEMO_ITEMS, settings: ["appearance"] } });
+    expect(demoItemShown("settings", "appearance")).toBe(true);
+    expect(demoItemShown("settings", "account")).toBe(false);
+    fs.writeFileSync(path.join(DATA_DIR, "demo-access.json"), "{not json");
+    expect(demoItemShown("settings", "appearance")).toBe(false);
   });
 });

@@ -18,6 +18,15 @@ export function demoSectionOpen(section: DemoSection, file: string = DEMO_ACCESS
   }
 }
 
+// Whether one item inside a section is ticked for demo visitors. Unreadable file = not shown (fail closed).
+export function demoItemShown(section: DemoSection, item: string, file: string = DEMO_ACCESS_FILE): boolean {
+  try {
+    return loadDemoAccess(file).items[section].includes(item);
+  } catch {
+    return false;
+  }
+}
+
 // The caller has validated the object with validateDemoAccess.
 export function storeDemoAccess(config: DemoAccessConfig, file: string = DEMO_ACCESS_FILE): void {
   writeJsonAtomic(file, config);

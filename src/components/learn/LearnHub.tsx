@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { LEARN_MODULES, type Block, type LearnSection } from "@/content/learn";
+import { LEARN_MODULES as ALL_MODULES, type Block, type LearnModule, type LearnSection } from "@/content/learn";
 import { DIAGRAMS } from "@/lib/diagrams";
 import MermaidDiagram from "../MermaidDiagram";
 import Stepper from "../Stepper";
@@ -9,7 +9,9 @@ import TryIt from "../TryIt";
 import Checkpoint from "./Checkpoint";
 
 // Learn portion: modules → sections. Each section is prose plus interactive blocks.
-export default function LearnHub({ startModuleId }: { startModuleId?: string } = {}) {
+// modules: the list a demo visitor may see (the admin ticks them); default is every module.
+export default function LearnHub({ startModuleId, modules = ALL_MODULES }: { startModuleId?: string; modules?: LearnModule[] } = {}) {
+  const LEARN_MODULES = modules;
   const [mi, setMi] = useState(() => Math.max(0, LEARN_MODULES.findIndex((m) => m.id === startModuleId)));
   const [si, setSi] = useState(0);
   const mod = LEARN_MODULES[mi];
