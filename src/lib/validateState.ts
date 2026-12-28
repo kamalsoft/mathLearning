@@ -38,6 +38,7 @@ export function validateLearnerState(input: unknown): string | null {
   if (!Object.values(s.openErrorTags).every(isCount)) return "openErrorTags values must be non-negative integers";
   if (!Number.isInteger(s.zeroHintStreak) || !Number.isInteger(s.bestZeroHintStreak)) return "streaks must be integers";
   if (!Array.isArray(s.recentLatencyMs) || s.recentLatencyMs.length > 50 || !s.recentLatencyMs.every(isCount)) return "recentLatencyMs invalid";
+  if (s.sections !== undefined && (typeof s.sections !== "object" || s.sections === null)) return "sections must be an object";
   if (typeof s.updatedAt !== "string" || Number.isNaN(Date.parse(s.updatedAt))) return "updatedAt must be ISO";
   return null;
 }

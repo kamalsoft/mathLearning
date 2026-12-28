@@ -1,12 +1,9 @@
-import { STAGE_CARDS } from "@/components/auth/LandingPage";
-import { learnLine } from "@/components/learn/levelStripModel";
-
-// Signed-in Learn page: one line for the current stage, and a link to the stage map on the Report tab.
-export function CurrentLevelCard({ level }: { level: number }) {
+// Signed-in Learn page: one line for the current section, and a link to the stage map on the Report tab.
+export function CurrentLevelCard({ summary }: { summary: string }) {
   return (
     <section aria-label="Your learning level" className="levels-v2 landing-edge min-w-0 rounded-2xl">
       <div className="landing-panel landing-inner flex min-w-0 flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
-        <p className="text-sm font-medium text-slate-100">{learnLine(level, STAGE_CARDS)}</p>
+        <p className="text-sm font-medium text-slate-100">{summary}</p>
         <button
           type="button"
           className="btn min-h-10"

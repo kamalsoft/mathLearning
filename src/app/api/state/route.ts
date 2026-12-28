@@ -12,6 +12,7 @@ import { loadPath } from "@/lib/pathStore";
 import type { PathConfig } from "@/lib/path";
 import { persistLearnerState, readStoredState } from "@/lib/userDataStore";
 import { StaleStateError, StoreValidationError } from "@/lib/db/errors";
+import { closedSectionFor, lockedSentence } from "@/lib/sections";
 
 export const runtime = "nodejs";
 
@@ -55,6 +56,14 @@ export async function PUT(request: Request) {
   if (stored && Date.parse(incoming.updatedAt) < Date.parse(stored.updatedAt)) {
     return NextResponse.json({ error: "stale write: server has a newer state" }, { status: 409 });
   }
+  // Sections are server-owned: a save can never add an admin override, and the stored Foundations record is kept as it is.
+  const storedSections = stored?.sections;
+  const storedOverrides = storedSections?.overrides ?? [];
+  if ((incoming.sections?.overrides ?? []).some((o) => !storedOverrides.some((s) => s.section === o.section && s.at === o.at))) {
+    return NextResponse.json({ error: "Section overrides are set by an admin, not by a save" }, { status: 422 });
+  }
+  incoming.sections = storedSections;
+
   // Demo visitors may change progress only for the skills the admin ticked.
   if (auth.user.isDemo) {
     const allowed = demoItemsFor("practice");
@@ -78,6 +87,21 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "path file unreadable" }, { status: 500 });
   }
   const before = new Set(stored?.unlocked ?? ["x2"]);
+  // Section gate (not for demo): a skill that is unlocked or practised in a closed section is refused.
+  if (!auth.user.isDemo) {
+    const ctx = { ...incoming, sections: storedSections };
+    const order = orderFor(path);
+    for (const skill of order) {
+      const newlyUnlocked = incoming.unlocked.includes(skill) && !before.has(skill);
+      const practised = (incoming.skills?.[skill]?.attempts ?? 0) > (stored?.skills?.[skill]?.attempts ?? 0);
+      if (!newlyUnlocked && !practised) continue;
+      const k = closedSectionFor(ctx, skill, rules, path);
+      if (k !== null) {
+        const reason = lockedSentence(k);
+        return NextResponse.json({ error: `Locked: ${reason}`, reasons: [reason] }, { status: 422 });
+      }
+    }
+  }
   for (const skill of incoming.unlocked.filter((s) => !before.has(s))) {
     const order = orderFor(path);
     const prev = order[order.indexOf(skill) - 1];

@@ -52,6 +52,15 @@ export function StudioProvider({ children }: { children: ReactNode }) {
     fetch("/api/rules").then((r) => (r.ok ? r.json() : null)).then((j: RulesConfig | null) => { if (j) { rulesRef.current = j; setRules(j); } }).catch(() => undefined);
   }, []);
 
+  // The Foundations check and admin overrides change the learner's state on the server, so the Learn tab asks for a fresh copy.
+  useEffect(() => {
+    const reload = () => {
+      fetch("/api/state").then((r) => (r.ok ? (r.json() as Promise<LearnerState>) : null)).then((j) => { if (j) { latest.current = j; setState(j); } }).catch(() => undefined);
+    };
+    window.addEventListener("studio:reload-state", reload);
+    return () => window.removeEventListener("studio:reload-state", reload);
+  }, []);
+
   // Learning path once per session, so the reducer unlocks in the same order as the server gate.
   useEffect(() => {
     fetch("/api/path").then((r) => (r.ok ? r.json() : null)).then((j: PathConfig | null) => { if (j) { pathRef.current = j; setPath(j); } }).catch(() => undefined);

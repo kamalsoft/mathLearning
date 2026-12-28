@@ -4,10 +4,26 @@ import { ERROR_TAGS } from "../refData";
 import { emptyProgress, SKILL_ORDER, type SkillId, type SkillProgress } from "../../skills";
 import type { Db } from "../connection";
 import { StaleStateError, StoreValidationError } from "../errors";
+import type { SectionsRecord } from "../../sections";
+import { StateFileError } from "../../atomicJson";
+
+// A corrupt sections_json must not reach the app: it throws StateFileError, which the state route maps to its 500.
+function parseSections(text: string): SectionsRecord {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new StateFileError("learner_state.sections_json");
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new StateFileError("learner_state.sections_json");
+  const { foundationsCheck, overrides } = parsed as { foundationsCheck?: unknown; overrides?: unknown };
+  if (overrides !== undefined && !Array.isArray(overrides)) throw new StateFileError("learner_state.sections_json");
+  return { ...(foundationsCheck !== undefined ? { foundationsCheck } : {}), overrides: (overrides ?? []) } as SectionsRecord;
+}
 
 export function getLearnerState(db: Db, userId: string): LearnerState | null {
-  const head = db.prepare("SELECT started_on, active_skill_id, zero_hint_streak, best_zero_hint_streak, updated_at FROM learner_state WHERE user_id = ?")
-    .get(userId) as { started_on: string; active_skill_id: SkillId; zero_hint_streak: number; best_zero_hint_streak: number; updated_at: string } | undefined;
+  const head = db.prepare("SELECT started_on, active_skill_id, zero_hint_streak, best_zero_hint_streak, updated_at, sections_json FROM learner_state WHERE user_id = ?")
+    .get(userId) as { started_on: string; active_skill_id: SkillId; zero_hint_streak: number; best_zero_hint_streak: number; updated_at: string; sections_json: string | null } | undefined;
   if (!head) return null;
 
   const progress = db.prepare("SELECT skill_id, unlocked, in_skill_map, attempts, correct, box, due_at, last_practiced_at, mod9_checks FROM skill_progress WHERE user_id = ?")
@@ -39,6 +55,7 @@ export function getLearnerState(db: Db, userId: string): LearnerState | null {
     zeroHintStreak: head.zero_hint_streak,
     bestZeroHintStreak: head.best_zero_hint_streak,
     recentLatencyMs: latency.map((l) => l.latency_ms),
+    ...(head.sections_json ? { sections: parseSections(head.sections_json) } : {}),
     updatedAt: head.updated_at,
   };
 }
@@ -53,11 +70,12 @@ export function saveLearnerState(db: Db, userId: string, state: LearnerState): v
     const current = db.prepare("SELECT updated_at FROM learner_state WHERE user_id = ?").get(userId) as { updated_at: string } | undefined;
     if (current && Date.parse(state.updatedAt) < Date.parse(current.updated_at)) throw new StaleStateError();
 
-    db.prepare(`INSERT INTO learner_state (user_id, schema_version, started_on, active_skill_id, zero_hint_streak, best_zero_hint_streak, updated_at)
-      VALUES (@user_id, 2, @started_on, @active, @zero, @best, @updated_at)
+    db.prepare(`INSERT INTO learner_state (user_id, schema_version, started_on, active_skill_id, zero_hint_streak, best_zero_hint_streak, updated_at, sections_json)
+      VALUES (@user_id, 2, @started_on, @active, @zero, @best, @updated_at, @sections)
       ON CONFLICT(user_id) DO UPDATE SET started_on = excluded.started_on, active_skill_id = excluded.active_skill_id,
-        zero_hint_streak = excluded.zero_hint_streak, best_zero_hint_streak = excluded.best_zero_hint_streak, updated_at = excluded.updated_at`).run({
+        zero_hint_streak = excluded.zero_hint_streak, best_zero_hint_streak = excluded.best_zero_hint_streak, updated_at = excluded.updated_at, sections_json = excluded.sections_json`).run({
       user_id: userId, started_on: state.startedOn, active: state.activeSkill, zero: state.zeroHintStreak, best: state.bestZeroHintStreak, updated_at: state.updatedAt,
+      sections: state.sections ? JSON.stringify(state.sections) : null,
     });
 
     // Deleting skill_progress cascades to skill_history; both are rewritten below.

@@ -13,6 +13,8 @@ import { STAGE_CARDS } from "@/components/auth/LandingPage";
 import { nextUnlockText } from "@/lib/nextUnlock";
 import LearnHub from "@/components/learn/LearnHub";
 import { CurrentLevelCard } from "@/components/auth/CurrentLevelCard";
+import SectionPath from "@/components/learn/SectionPath";
+import { sectionStatuses, sectionSummary } from "@/lib/sections";
 import PracticePanel from "@/components/practice/PracticePanel";
 import ReportSuite from "@/components/report/ReportSuite";
 import AssignmentsPanel from "@/components/assignments/AssignmentsPanel";
@@ -205,8 +207,9 @@ function Shell() {
       <div id="portion-panel" role="tabpanel" aria-labelledby={`portion-tab-${portion}`} className="space-y-6">
       {lockedHere && <LockedSection label={tabs.find((t) => t.id === portion)?.label ?? ""} />}
       {!lockedHere && portion === "learn" && (state && level !== null
-        ? <CurrentLevelCard level={level} />
+        ? <CurrentLevelCard summary={sectionSummary(sectionStatuses(state, rules, path, isDemo))} />
         : null)}
+      {!lockedHere && portion === "learn" && state && <SectionPath state={state} rules={rules} path={path} isDemo={isDemo} />}
       {!lockedHere && portion === "learn" && (state
         ? <LearnHub key={level} startModuleId={isDemo ? "foundations" : STAGE_MODULE[level ?? 1]} modules={demoItems ? LEARN_MODULES.filter((m) => demoItems.learn.includes(m.id)) : undefined} />
         : <p className="text-slate-400">Loading your level…</p>)}

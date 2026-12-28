@@ -2,6 +2,7 @@ import type { Stage1RuleId } from "@/lib/stage1Rules";
 import type { SkillId, SkillProgress, UtSkill } from "@/lib/skills";
 import type { RulesConfig } from "@/lib/rules";
 import type { PathConfig } from "@/lib/path";
+import type { SectionsRecord } from "@/lib/sections";
 
 export type ErrorTag =
   | "missed_odd_plus_5"
@@ -63,5 +64,6 @@ export interface LearnerState {
   zeroHintStreak: number;
   bestZeroHintStreak: number;
   recentLatencyMs: number[]; // last 50 drills
+  sections?: SectionsRecord; // server-owned: Foundations check result and admin section overrides
   updatedAt: string;         // ISO
 }
