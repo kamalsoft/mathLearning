@@ -113,7 +113,7 @@ The plugin architecture (Intuit Hooks pattern) and its kernel hooks are specifie
 ---
 
 ## 4. Tech Stack & Storage Spec
-- **Framework:** Next.js (App Router, TypeScript, Tailwind CSS, dark-mode default `#0B0F17` / `#131A26`).
+- **Framework:** Next.js (App Router, TypeScript, Tailwind CSS). Light is the default theme on every page (owner decision, 2026-12-31); the dark palette `#0B0F17` / `#131A26` applies when a learner chooses Dark.
 - **Diagrams:** Mermaid client renderer with error fallback for all stage, tier, and `errorTag` micro-diagrams.
 - Storage: SQLite (`data/mma.sqlite`, initial implementation) behind `MMA_STORE`; JSON files are the archive. Data files other than `user-state.json`, `curriculum-progress.json`, `quiz-attempts.json`, `session-logs.json` are created on demand.
     - Server/dev JSON files under data/ (user-state.json, curriculum-progress.json, quiz-attempts.json, session-logs.json) via atomic temp-file + rename Route Handlers (src/app/api/state/route.ts, src/app/api/report/route.ts).
@@ -124,7 +124,7 @@ The plugin architecture (Intuit Hooks pattern) and its kernel hooks are specifie
 
 ---
 
-- **Landing page** is always Light. The app theme (Light, Dark, System) is chosen in Settings and saved on the account.
+- **Landing page** is always Light. The app theme (Light, Dark, System) is chosen in Settings and saved on the account. Accounts with no choice are Light.
 
 ## 5. Trachtenberg Mentoring Stages & Portion 3 Improvisations Rhythm
 - **Stage 1 (Foundation — Right-to-Left with Leading `0`):**
