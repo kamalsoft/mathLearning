@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { errorTagLabel, type ClientAssignment, type ClientSubmission } from "@/lib/assignmentView";
 import TeacherReview from "./TeacherReview";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 const UPLOAD_TYPES = ["image/jpeg", "image/png", "application/pdf"];
 const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
@@ -89,7 +90,7 @@ function SubmitForm({ assignment, onSubmitted }: { assignment: ClientAssignment;
           onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
         {fileError && <p id={`upload-err-${assignment.id}`} role="alert" className="text-sm text-amber-300">{fileError}</p>}
       </div>
-      <button type="submit" className="btn btn-primary min-h-10" disabled={busy || !!fileError}>{busy ? "Checking…" : "Submit for checking"}</button>
+      <SubmitButton busy={busy} label="Submit for checking" busyLabel="Checking…" disabled={!!fileError} className="min-h-10" />
       {error && <p role="alert" className="text-sm text-amber-300">{error}</p>}
     </form>
   );

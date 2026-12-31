@@ -165,10 +165,11 @@ export default function DemoDetailsPage({ onStarted, onBack }: { onStarted: () =
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p id={`${uid}-reason`} className="text-sm text-slate-700" aria-live="polite">{blocked ? blocker : ""}</p>
-            <button type="submit" className="btn btn-primary min-h-10 px-5 font-semibold sm:shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
+            <button type="submit" className="btn btn-primary submit-morph min-h-10 px-5 font-semibold sm:shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
               aria-disabled={blocked || busy ? true : undefined} aria-describedby={blocked ? `${uid}-reason` : undefined}
-              disabled={busy}>
-              {busy ? "Starting demo…" : "Start demo"}
+              aria-busy={busy || undefined} disabled={busy}>
+              <span className="submit-spinner" aria-hidden="true" data-busy={busy || undefined} />
+              <span>{busy ? "Starting demo…" : "Start demo"}</span>
             </button>
           </div>
         </form>

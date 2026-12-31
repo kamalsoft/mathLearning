@@ -17,7 +17,7 @@ export function LevelBento({ items, level }: { items: readonly StageItem[]; leve
         const span = i < 2 ? "lg:col-span-3" : "lg:col-span-2";
         const state = status === "current" ? "landing-current" : status === "locked" ? "landing-locked" : "";
         return (
-          <li key={c.stage} className={`landing-panel landing-lift min-w-0 rounded-2xl p-5 ring-1 ring-white/10 ${span} ${state}`}>
+          <li key={c.stage} className={`landing-panel landing-glass landing-lift landing-reveal min-w-0 rounded-2xl p-5 ring-1 ring-white/10 ${span} ${state}`}>
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
               <span aria-hidden="true" className={`landing-display landing-numeral ${status === "current" ? "landing-gradient-text" : "text-slate-400"}`}>{c.stage}</span>
               {status && (

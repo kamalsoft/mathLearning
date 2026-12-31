@@ -7,6 +7,7 @@ import { requestJson } from "@/lib/adminView";
 import PageHeader from "./ui/PageHeader";
 import LoadingState from "./ui/LoadingState";
 import Toast from "./ui/Toast";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 type NumericKey = "masteryThreshold" | "masteryWindow" | "minAttemptsPerSkill" | "modNineMinPercent" | "maxOpenErrorTagsPerStage";
 const FIELDS: { key: NumericKey; label: string; min: number; max: number; step: number; help: string }[] = [
@@ -53,7 +54,7 @@ export default function RulesView() {
   return (
     <form onSubmit={save} noValidate className="space-y-6">
       <PageHeader title="Level rules" description="Set how strictly each stage is graded before the next one opens."
-        actions={<button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Saving…" : "Save rules"}</button>} />
+        actions={<SubmitButton busy={busy} label="Save rules" busyLabel="Saving…" className="min-h-10 px-5" />} />
       <div className="rounded-xl bg-amber-500/10 p-4 text-sm text-amber-100 ring-1 ring-amber-400/30">
         <p>Tightening these rules can lock learners on earlier skills. A higher threshold, a longer window or more attempts means learners need more drills before the next stage opens.</p>
       </div>

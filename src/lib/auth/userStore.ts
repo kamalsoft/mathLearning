@@ -10,7 +10,7 @@ import { getDb, inTransaction, sqliteStore, type Db } from "../db/connection";
 import { ImportError, importJson } from "../db/importJson";
 import * as repo from "../db/repositories/users";
 import type { OAuthProvider } from "./oauthConfig";
-import { isThemeChoice, type ThemeChoice } from "../theme";
+import { DEFAULT_THEME, isThemeChoice, type ThemeChoice } from "../theme";
 
 export type Role = "admin" | "learner";
 export const AGE_BANDS = ["under-13", "13-17", "18-24", "25-44", "45+"] as const;
@@ -78,7 +78,7 @@ export class AccountError extends Error {
   }
 }
 
-export const toPublic = ({ passwordHash: _hash, identities: _ids, socialOnly: _so, theme, ...rest }: User): PublicUser => ({ ...rest, theme: theme ?? "system" });
+export const toPublic = ({ passwordHash: _hash, identities: _ids, socialOnly: _so, theme, ...rest }: User): PublicUser => ({ ...rest, theme: theme ?? DEFAULT_THEME });
 
 export function isValidTimezone(tz: string): boolean {
   try {
@@ -291,7 +291,7 @@ export function updateUser(id: string, patch: { name?: unknown; profile?: unknow
       : parseProfile(typeof patch.profile === "object" && patch.profile !== null ? { ...user.profile, ...patch.profile } : patch.profile, fields);
     if (patch.theme !== undefined && !isThemeChoice(patch.theme)) fields.theme = "theme must be light, dark or system";
     if (Object.keys(fields).length > 0 || name === null || profile === null) throw new AccountError("Please fix the highlighted fields.", 422, fields);
-    const theme = isThemeChoice(patch.theme) ? patch.theme : (user.theme ?? "system");
+    const theme = isThemeChoice(patch.theme) ? patch.theme : (user.theme ?? DEFAULT_THEME);
     user.name = name;
     user.profile = profile;
     user.theme = theme;

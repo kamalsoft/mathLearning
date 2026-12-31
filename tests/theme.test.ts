@@ -8,13 +8,13 @@ describe("parseTheme", () => {
     expect(parseTheme("system")).toBe("system");
   });
 
-  it("falls back to system for missing or unknown values", () => {
-    expect(parseTheme(null)).toBe("system");
-    expect(parseTheme(undefined)).toBe("system");
-    expect(parseTheme("")).toBe("system");
-    expect(parseTheme("Dark")).toBe("system");
-    expect(parseTheme("sepia")).toBe("system");
-    expect(parseTheme(1)).toBe("system");
+  it("falls back to light (the default) for missing or unknown values", () => {
+    expect(parseTheme(null)).toBe("light");
+    expect(parseTheme(undefined)).toBe("light");
+    expect(parseTheme("")).toBe("light");
+    expect(parseTheme("Dark")).toBe("light");
+    expect(parseTheme("sepia")).toBe("light");
+    expect(parseTheme(1)).toBe("light");
   });
 });
 

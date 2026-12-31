@@ -4,6 +4,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { Field, FormStatus } from "./Field";
 import AuthShell from "./AuthShell";
 import SocialButtons, { oauthErrorMessage, type SocialProvider } from "./SocialButtons";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 export default function SignInForm({ onSuccess, onSignUp, onSocial }: { onSuccess: () => void; onSignUp: () => void; onSocial?: (provider: SocialProvider) => void }) {
   const uid = useId();
@@ -64,7 +65,7 @@ export default function SignInForm({ onSuccess, onSignUp, onSocial }: { onSucces
         </Field>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" className="btn min-h-10" onClick={onSignUp}>New here? Sign up</button>
-          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+          <SubmitButton busy={busy} label="Sign in" busyLabel="Signing in…" className="min-h-10 px-5" />
         </div>
       </form>
     </AuthShell>

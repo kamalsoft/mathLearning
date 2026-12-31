@@ -1,7 +1,7 @@
 // Accounts. Only this module and its siblings in repositories/ run SQL. Column lists are explicit; password_hash is read here only.
 import type { Db } from "../connection";
 import type { Profile, PublicUser, Role, User, UserStatus } from "../../auth/userStore";
-import type { ThemeChoice } from "../../theme";
+import { DEFAULT_THEME, type ThemeChoice } from "../../theme";
 import type { OAuthProvider } from "../../auth/oauthConfig";
 
 interface PublicRow {
@@ -77,7 +77,7 @@ export function insertUser(db: Db, u: User): void {
       id: u.id, email: u.email, name: u.name, password_hash: u.passwordHash, role: u.role, status: u.status ?? "approved",
       group_name: u.group ?? null, is_demo: u.isDemo ? 1 : 0, age_band: u.profile.ageBand, study_level: u.profile.studyLevel,
       goal: u.profile.goal, daily_minutes: u.profile.dailyMinutes, timezone: u.profile.timezone, reminders: u.profile.reminders ? 1 : 0,
-      created_at: u.createdAt, last_sign_in_at: u.lastSignInAt ?? null, theme: u.theme ?? "system", social_only: u.socialOnly ? 1 : 0,
+      created_at: u.createdAt, last_sign_in_at: u.lastSignInAt ?? null, theme: u.theme ?? DEFAULT_THEME, social_only: u.socialOnly ? 1 : 0,
     });
   })();
 }

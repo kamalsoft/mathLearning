@@ -6,6 +6,7 @@ import { Field, FormStatus } from "./Field";
 import ProfileFields from "./ProfileFields";
 import AuthShell from "./AuthShell";
 import SocialButtons, { type SocialProvider } from "./SocialButtons";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 function browserTimezone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -99,7 +100,7 @@ export default function SignUpForm({ onSuccess, onSignIn, onSocial }: { onSucces
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" className="btn min-h-10" onClick={onSignIn}>Already have an account? Sign in</button>
-          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
+          <SubmitButton busy={busy} label="Create account" busyLabel="Creating account…" className="min-h-10 px-5" />
         </div>
       </form>
     </AuthShell>

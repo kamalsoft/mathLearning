@@ -9,6 +9,7 @@ import EmptyState from "./ui/EmptyState";
 import StatusBadge from "./ui/StatusBadge";
 import LoadingState from "./ui/LoadingState";
 import Toast from "./ui/Toast";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 const AUDIENCE_WORDS: Record<RuleAudience, string> = {
   demo_leads: "Demo visitors who left their details",
@@ -150,7 +151,7 @@ export default function AutomationsView() {
               <ErrorText k="body" />
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="submit" disabled={busy} className="min-h-10 rounded-lg bg-sky-500 px-4 text-sm font-medium text-slate-950 hover:bg-sky-400 disabled:opacity-50 [outline-offset:2px] focus-visible:[outline:2px_solid_var(--focus)]">{busy ? "Saving…" : "Save rule"}</button>
+              <SubmitButton busy={busy} label="Save rule" busyLabel="Saving…" className="min-h-10 px-4" />
               <button type="button" onClick={() => setEditing(null)} className="min-h-10 rounded-lg px-4 text-sm text-slate-300 ring-1 ring-white/15 hover:text-slate-100 [outline-offset:2px] focus-visible:[outline:2px_solid_var(--focus)]">Cancel</button>
             </div>
           </div>

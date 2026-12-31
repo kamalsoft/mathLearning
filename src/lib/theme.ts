@@ -4,13 +4,15 @@ export type ThemeChoice = "light" | "dark" | "system";
 export type EffectiveTheme = "light" | "dark";
 
 export const THEME_KEY = "mma_theme";
+// Light is the default for every page. A learner can still pick Dark or System in Settings.
+export const DEFAULT_THEME: ThemeChoice = "light";
 
 export function isThemeChoice(value: unknown): value is ThemeChoice {
   return value === "light" || value === "dark" || value === "system";
 }
 
 export function parseTheme(value: unknown): ThemeChoice {
-  return isThemeChoice(value) ? value : "system";
+  return isThemeChoice(value) ? value : DEFAULT_THEME;
 }
 
 export function resolveTheme(choice: ThemeChoice, prefersDark: boolean): EffectiveTheme {
@@ -22,7 +24,7 @@ export function readStoredTheme(): ThemeChoice {
   try {
     return parseTheme(window.localStorage.getItem(THEME_KEY));
   } catch {
-    return "system";
+    return DEFAULT_THEME;
   }
 }
 
@@ -43,7 +45,7 @@ export function saveTheme(choice: ThemeChoice): void {
 // choice wins over the browser copy; the browser copy is used only when nobody is signed in.
 export function effectiveTheme(user: { isDemo?: boolean; theme?: ThemeChoice } | null, stored: ThemeChoice, prefersDarkNow = false): EffectiveTheme {
   if (user?.isDemo) return "light";
-  return resolveTheme(user ? (user.theme ?? "system") : stored, prefersDarkNow);
+  return resolveTheme(user ? (user.theme ?? DEFAULT_THEME) : stored, prefersDarkNow);
 }
 
 // Applies the theme for the signed-in user, keeps the pre-paint copy in localStorage in step, and follows the OS
@@ -56,7 +58,7 @@ export function applyUserTheme(user: { isDemo?: boolean; theme?: ThemeChoice } |
   };
   if (user) {
     try {
-      window.localStorage.setItem(THEME_KEY, user.isDemo ? "light" : (user.theme ?? "system"));
+      window.localStorage.setItem(THEME_KEY, user.isDemo ? "light" : (user.theme ?? DEFAULT_THEME));
     } catch {
       // Storage blocked: the theme still applies for this page view.
     }

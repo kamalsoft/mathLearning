@@ -142,7 +142,7 @@ describe("me, signout and profile", () => {
 
   it("PATCH /me sets the theme alone or with other fields; a bad value is 422 with a field error", async () => {
     const { cookie } = await join("theme@example.com");
-    expect((await (await me(get("/api/auth/me", cookie))).json()).user.theme).toBe("system");
+    expect((await (await me(get("/api/auth/me", cookie))).json()).user.theme).toBe("light");
     const dark = await patchMe(json("/api/auth/me", "PATCH", { theme: "dark" }, cookie));
     expect(dark.status).toBe(200);
     expect((await dark.json()).user.theme).toBe("dark");

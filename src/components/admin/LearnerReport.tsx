@@ -7,6 +7,7 @@ import SectionOverride from "./SectionOverride";
 import Toast from "./ui/Toast";
 import StatusBadge from "./ui/StatusBadge";
 import { GROUP_MAX, parseGroup, requestJson, when } from "@/lib/adminView";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 const pct = (x: number | null | undefined) => (x == null ? "n/a" : `${Math.round(x * 100)}%`);
 const CELL = "block px-2 py-1 md:table-cell md:p-2 before:block before:text-xs before:text-slate-400 before:content-[attr(data-label)] md:before:content-none";
@@ -258,7 +259,7 @@ function GroupEditor({ userId, group, onSaved }: { userId: string; group: string
             {(a) => <input {...a} className="field w-full" value={value} disabled={busy} onChange={(e) => { setValue(e.target.value); setError(null); }} />}
           </Field>
         </div>
-        <button type="submit" className="btn btn-primary min-h-10 px-4" disabled={busy}>Save group</button>
+        <SubmitButton busy={busy} label="Save group" busyLabel="Saving…" className="min-h-10 px-4" />
         <button type="button" className="btn min-h-10 px-4" disabled={busy} onClick={() => { setValue(""); void save(null); }}>Clear group</button>
       </div>
       <Toast message={notice || null} tone="ok" onDismiss={() => setNotice("")} />
