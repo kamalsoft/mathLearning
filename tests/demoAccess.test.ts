@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { DATA_DIR } from "@/lib/apiPaths";
@@ -48,7 +48,14 @@ const FIXED = new Date("2026-12-28T10:00:00.000Z");
 const DENIED = "Available after you sign up to the app";
 
 beforeEach(() => {
+  // Demos last 24 hours. Pin only the Date clock to FIXED, so a demo made at FIXED is not expired by today's date.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(FIXED);
   for (const f of fs.readdirSync(DATA_DIR)) fs.rmSync(path.join(DATA_DIR, f), { recursive: true, force: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 // Only the listed sections are on; everything else is off.

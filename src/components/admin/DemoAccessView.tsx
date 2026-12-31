@@ -7,6 +7,7 @@ import PageHeader from "./ui/PageHeader";
 import StatCard, { StatGrid } from "./ui/StatCard";
 import LoadingState from "./ui/LoadingState";
 import Toast from "./ui/Toast";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 // Plain-language copy for the admin: what each section is and what a visitor can do in it.
 const COPY: Record<DemoSection, { title: string; what: string; pick: string; off: string }> = {
@@ -148,7 +149,7 @@ export default function DemoAccessView() {
         </p>
         <div className="flex gap-2">
           <button type="button" className="btn min-h-10" disabled={!dirty || busy} onClick={() => { setDraft(saved); setMessage(null); }}>Discard</button>
-          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={!dirty || busy}>{busy ? "Saving…" : "Save changes"}</button>
+          <SubmitButton busy={busy} label="Save changes" busyLabel="Saving…" disabled={!dirty} className="min-h-10 px-5" />
         </div>
       </div>
       <Toast message={message?.text ?? null} tone={message?.tone ?? "ok"} onDismiss={() => setMessage(null)} />

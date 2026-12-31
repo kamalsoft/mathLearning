@@ -11,7 +11,7 @@ export default function AdminShell({ groups, active, onSelect, children }: {
   return (
     <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
       <nav aria-label="Admin sections" className="md:sticky md:top-4">
-        <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-1 md:mx-0 md:block md:space-y-5 md:overflow-visible md:p-0">
+        <div className="surface-glass -mx-1 flex gap-4 overflow-x-auto rounded-2xl p-2 md:mx-0 md:block md:space-y-5 md:overflow-visible">
           {groups.map((group) => (
             <div key={group.label} className="flex shrink-0 items-center gap-1 md:block">
               <p className="hidden px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-400 md:block">{group.label}</p>
@@ -21,7 +21,7 @@ export default function AdminShell({ groups, active, onSelect, children }: {
                   return (
                     <li key={item.id}>
                       <button type="button" aria-current={current ? "page" : undefined} onClick={() => onSelect(item.id)}
-                        className={`flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors motion-reduce:transition-none [outline-offset:2px] focus-visible:[outline:2px_solid_var(--focus)] ${current ? "bg-sky-500/15 text-sky-100 ring-1 ring-sky-400/40" : "text-slate-300 hover:bg-[var(--ink-soft)] hover:text-slate-100"}`}>
+                        className={`flex min-h-10 items-center whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition duration-200 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 [outline-offset:2px] focus-visible:[outline:2px_solid_var(--focus)] ${current ? "bg-sky-500/15 text-sky-100 ring-1 ring-sky-400/40" : "text-slate-300 hover:bg-[var(--ink-soft)] hover:text-slate-100"}`}>
                         {item.label}
                       </button>
                     </li>

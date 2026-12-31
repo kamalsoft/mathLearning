@@ -51,7 +51,7 @@ export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp
         </div>
       </div>
 
-      <section aria-labelledby="video-title" className="landing-edge min-w-0 rounded-2xl">
+      <section aria-labelledby="video-title" className="landing-edge landing-reveal min-w-0 rounded-2xl">
         <div className="landing-panel landing-inner min-w-0 space-y-4 p-5 sm:p-6">
           <div className="space-y-1">
             <h2 id="video-title" className="landing-display text-2xl font-semibold text-slate-100">See 413 × 2 worked out</h2>
@@ -84,7 +84,7 @@ export function LandingPage({ onSignUp, onSignIn, onLevels, onDemo }: { onSignUp
         <h2 id="method-title" className="landing-display text-3xl font-semibold text-slate-100">How the method works</h2>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {METHOD.map(([term, text]) => (
-            <li key={term} className="landing-panel landing-lift min-w-0 rounded-2xl p-5 ring-1 ring-white/10">
+            <li key={term} className="landing-panel landing-lift landing-reveal min-w-0 rounded-2xl p-5 ring-1 ring-white/10">
               <span className="font-semibold text-sky-200">{term}</span> <span className="mt-2 block text-sm text-slate-300">{text}</span>
             </li>
           ))}

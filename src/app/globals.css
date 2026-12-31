@@ -124,7 +124,15 @@ body {
   font-size: 0.875rem;
   cursor: pointer;
 }
+.btn {
+  transition: transform 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
 .btn:hover:not(:disabled) { border-color: var(--border-hover); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 8px 20px -12px rgba(56, 189, 248, 0.5); }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn:active:not(:disabled) { transition: none; transform: none; }
+}
 .btn:focus-visible, .field:focus-visible, select.field:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; border-style: dashed; border-color: var(--border-hover); }
 .btn-primary {
@@ -155,10 +163,51 @@ select.field { font-family: inherit; }
   .worksheet-item { break-inside: avoid; page-break-inside: avoid; }
 }
 
+/* ---- Shared UI motion and glass (admin, forms, landing) ------------------------------------ */
+
+/* Submit buttons keep their width while busy: a spinner sits beside the busy label. */
+.submit-morph { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-width: 9rem; }
+.submit-spinner { display: none; width: 0.9rem; height: 0.9rem; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; }
+.submit-spinner[data-busy] { display: inline-block; animation: submit-spin 700ms linear infinite; }
+@keyframes submit-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .submit-spinner[data-busy] { animation: none; }
+}
+
+/* Glass surface: frosted dark by default, frosted white on the light theme. */
+.surface-glass {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+[data-theme="light"] .surface-glass {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+/* Scroll reveal for each child of a container (cards in a list). Visible by default where unsupported. */
+@supports (animation-timeline: view()) {
+  .reveal-children > * {
+    animation: landing-rise linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 30%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal-children > * { animation: none; }
+}
+
 /* Landing page */
 .landing-page {
-  background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
-  background-size: 22px 22px;
+  /* Soft colour washes sit behind the glass panels; flat white would flatten the blur. */
+  background-image:
+    radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+    radial-gradient(ellipse 60% 40% at 15% 0%, rgba(56, 189, 248, 0.16), transparent),
+    radial-gradient(ellipse 50% 35% at 90% 10%, rgba(252, 211, 77, 0.14), transparent);
+  background-size: 22px 22px, 100% 100%, 100% 100%;
 }
 .landing-display {
   font-family: ui-serif, Georgia, Cambria, "Times New Roman", serif;
@@ -177,6 +226,14 @@ select.field { font-family: inherit; }
 }
 .landing-lift {
   transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+/* Glass: translucent white over the colour washes on .landing-page. Light only, because the landing views are always light. */
+.landing-glass {
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 .landing-lift:hover {
   transform: translateY(-3px);
@@ -244,6 +301,42 @@ select.field { font-family: inherit; }
     transition: none !important;
   }
   .landing-lift:hover { transform: none; }
+}
+
+/* Kinetic text: each word rises from a masked line (see KineticText). The animation uses transform only. Reduced motion removes it, so the words stay visible. */
+.kinetic-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.kinetic-word {
+  display: inline-block;
+  animation: kinetic-word-up 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms + 200ms);
+}
+@keyframes kinetic-word-up {
+  from { transform: translateY(105%); }
+  to { transform: none; }
+}
+
+/* Scroll reveal: fades cards in as they enter the viewport. "backwards" fill means that once a card
+   has entered, it is back to its normal styles, so the hover lift still works. Browsers without
+   scroll-driven animations show the cards at once. */
+@supports (animation-timeline: view()) {
+  .landing-reveal {
+    animation: landing-rise linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 40%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-reveal { animation: none; }
+}
+
+/* 3D tilt on the hero illustration. The JS sets --tilt-x and --tilt-y from the pointer (mouse only). */
+.landing-tilt {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-tilt { transform: none; transition: none; }
 }
 
 /* Landing and levels v2 */

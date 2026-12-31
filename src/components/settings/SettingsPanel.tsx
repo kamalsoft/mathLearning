@@ -6,7 +6,8 @@ import { Field, FormStatus } from "@/components/auth/Field";
 import ProfileFields from "@/components/auth/ProfileFields";
 import Inbox from "@/components/messages/Inbox";
 import { valuesFromUser, validateProfileForm, type ProfileFormValues } from "@/lib/profileForm";
-import { resolveTheme, saveTheme, type EffectiveTheme, type ThemeChoice } from "@/lib/theme";
+import { DEFAULT_THEME, resolveTheme, saveTheme, type EffectiveTheme, type ThemeChoice } from "@/lib/theme";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 // One line per setting: what it changes.
 const EXPLAIN = {
@@ -29,7 +30,7 @@ const THEME_OPTIONS: { value: ThemeChoice; label: string; text: string }[] = [
 function AppearanceSection() {
   const uid = useId();
   const { user, refresh } = useAuth();
-  const account: ThemeChoice = user?.theme ?? "system";
+  const account: ThemeChoice = user?.theme ?? DEFAULT_THEME;
   const [choice, setChoice] = useState<ThemeChoice>(account);
   const [effective, setEffective] = useState<EffectiveTheme>("light");
   const [error, setError] = useState<string | null>(null);
@@ -188,7 +189,7 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" className="btn min-h-10 px-5" onClick={() => void signOut()}>Sign out</button>
-          <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Saving…" : "Save"}</button>
+          <SubmitButton busy={busy} label="Save" busyLabel="Saving…" className="min-h-10 px-5" />
         </div>
       </form>}
 

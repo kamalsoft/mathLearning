@@ -8,6 +8,7 @@ import StatCard, { StatGrid } from "./ui/StatCard";
 import StatusBadge from "./ui/StatusBadge";
 import EmptyState from "./ui/EmptyState";
 import Toast from "./ui/Toast";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 interface SentMessage {
   id: string; createdAt: string; title: string; body: string;
@@ -117,7 +118,7 @@ export default function MessagesView() {
             </Field>
           )}
           <div className="flex justify-end">
-            <button type="submit" className="btn btn-primary min-h-10 px-5" disabled={busy}>{busy ? "Sending…" : "Send message"}</button>
+            <SubmitButton busy={busy} label="Send message" busyLabel="Sending…" className="min-h-10 px-5" />
           </div>
         </form>
 

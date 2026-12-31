@@ -11,6 +11,7 @@ import SegmentedControl from "./ui/SegmentedControl";
 import AssignmentTemplatesView from "./AssignmentTemplatesView";
 import AssignmentTrendsView from "./AssignmentTrendsView";
 import { STATUS_TEXT, cellClass, dur, fieldClass, loadAllAssignmentRows, loadLearners, type AdminAssignmentRow } from "./assignmentAdminShared";
+import SubmitButton from "@/components/ui/SubmitButton";
 
 type Section = "templates" | "assign" | "status" | "trends";
 const SECTIONS = [
@@ -135,7 +136,7 @@ function AssignSection() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" className="btn btn-primary min-h-10" disabled={busy || !learners || learners.length === 0}>{busy ? "Assigning…" : "Assign"}</button>
+          <SubmitButton busy={busy} label="Assign" busyLabel="Assigning…" disabled={!learners || learners.length === 0} className="min-h-10" />
           {conflict && (
             <button type="button" className="btn min-h-10" disabled={busy} onClick={() => void assign(true)}>Replace the open assignment</button>
           )}

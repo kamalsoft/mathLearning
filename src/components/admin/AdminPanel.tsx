@@ -10,6 +10,7 @@ import DemoAccessView from "./DemoAccessView";
 import AutomationsView from "./AutomationsView";
 import AssignmentsView from "./AssignmentsView";
 import AdminShell, { type AdminNavGroup } from "./ui/AdminShell";
+import KineticText from "@/components/ui/KineticText";
 
 const NAV_GROUPS: AdminNavGroup[] = [
   { label: "People", items: [
@@ -35,7 +36,7 @@ export default function AdminPanel() {
   return (
     <section aria-labelledby="admin-title" className="space-y-6">
       <div className="space-y-1">
-        <h2 id="admin-title" className="text-xl font-semibold text-slate-100">Admin console</h2>
+        <h2 id="admin-title" className="text-xl font-semibold text-slate-100"><KineticText text="Admin console" /></h2>
         <p className="text-sm text-slate-400">Approve sign-ups, review learners, set level rules and the learning path, assign work, and send messages.</p>
       </div>
       <AdminShell groups={NAV_GROUPS} active={view} onSelect={(id) => setView(id as ViewId)}>

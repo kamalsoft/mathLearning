@@ -5,7 +5,8 @@
 
 ## Snapshot
 - **Project:** Mental Math Atelier (Next.js 16 App Router, React 19, Tailwind v4, dark mode). Storage: JSON files under `data/` (default) or SQLite (`MMA_STORE=sqlite`, the current decision). JSON stays as the archive until the cut-over is complete.
-- **Last Updated:** 2026-12-28
+- **Last Updated:** 2026-12-30
+- **UI skills applied (branch `feature/ui-skills-landing`, uncommitted):** CSS-only motion and glass on the landing views; no Three.js, no Framer Motion (owner default). Scope: landing and levels only. Effects are listed in `docs/architecture.md` §9. Not yet done: 3D-hero WebGL, submit-button morphs, admin dashboard bento, browser check.
 - **Built:** the v2 skill model (`src/lib/skills.ts`, `state.ts`, `progress.ts`, `session.ts`, `migrate.ts`), the hook kernel and its plugins (`src/plugins/`), Stage 1–5 engines, 9 Learn modules, Practice, Report, capstone quiz, hotspot replay, assignments, accounts with admin approval, Google and GitHub sign-in (off until configured), level rules, learning path, admin messages and demo access.
 - **Open:** browser verification of Learn Mermaid diagrams, Practice, Report, hotspot replay and the assignment upload and print flows (not yet done). See `docs/architecture.md` §6.
 - **Git:** a git repository is present. The user handles commits.

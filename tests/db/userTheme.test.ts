@@ -21,7 +21,7 @@ describe("account theme (SQLite)", () => {
   it("round-trips setTheme through the users row and the public shape", () => {
     t = openTempDb();
     const id = seedUser(t.db, 1);
-    expect(repo.findUserById(t.db, id)?.theme).toBe("system");
+    expect(repo.findUserById(t.db, id)?.theme).toBe("light");
     repo.setTheme(t.db, id, "dark");
     expect(repo.findUserById(t.db, id)?.theme).toBe("dark");
     expect(repo.listUserRows(t.db).find((u) => u.id === id)?.theme).toBe("dark");
@@ -78,10 +78,10 @@ describe("account theme (SQLite)", () => {
 });
 
 describe("account theme (JSON mode)", () => {
-  it("accepts a stored user with no theme and reads it as system", () => {
+  it("accepts a stored user with no theme and reads it as light", () => {
     const u = demo(3);
     expect(validateStoredUser(u)).toBe(true);
-    expect(toPublic(u).theme).toBe("system");
+    expect(toPublic(u).theme).toBe("light");
   });
 
   it("accepts a stored theme of light, dark or system and rejects anything else", () => {
