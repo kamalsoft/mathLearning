@@ -8,6 +8,7 @@ import Inbox from "@/components/messages/Inbox";
 import { valuesFromUser, validateProfileForm, type ProfileFormValues } from "@/lib/profileForm";
 import { DEFAULT_THEME, resolveTheme, saveTheme, type EffectiveTheme, type ThemeChoice } from "@/lib/theme";
 import SubmitButton from "@/components/ui/SubmitButton";
+import Collapsible from "@/components/ui/Collapsible";
 
 // One line per setting: what it changes.
 const EXPLAIN = {
@@ -160,6 +161,7 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
         <p className="text-sm text-slate-400">Change how your account and daily practice are set up.</p>
       </div>
 
+      <div className="grid gap-4 md:grid-cols-2 md:items-start">
       {has("appearance") && <AppearanceSection />}
 
       {has("account") && <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
@@ -169,6 +171,7 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
           <dt className="text-slate-400">Role</dt><dd className="capitalize text-slate-200">{role}</dd>
         </dl>
       </div>}
+      </div>
 
       {has("account") && <form onSubmit={save} noValidate className="space-y-6">
         <FormStatus message={message?.text ?? null} tone={message?.tone ?? "ok"} />
@@ -180,12 +183,14 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
         </div>
 
         <ProfileFields values={values} errors={errors} onChange={patch} disabled={busy} />
+        <Collapsible summary={<span className="text-sm font-medium text-slate-200">What these fields do</span>}>
         <ul className="space-y-1 text-xs text-slate-400">
           <li>Age band and study level: {EXPLAIN.ageBand}</li>
           <li>Goal: {EXPLAIN.goal}</li>
           <li>Daily minutes: {EXPLAIN.dailyMinutes}</li>
           <li>Time zone: {EXPLAIN.timezone}</li>
         </ul>
+        </Collapsible>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" className="btn min-h-10 px-5" onClick={() => void signOut()}>Sign out</button>

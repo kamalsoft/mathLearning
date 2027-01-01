@@ -17,6 +17,8 @@ import BadgesPanel from "../progress/BadgesPanel";
 import ProgressChart from "./ProgressChart";
 import { StageMap } from "./StageMap";
 import { weeklySeries } from "@/lib/progressSeries";
+import { Bento } from "@/components/ui/Bento";
+import Collapsible from "@/components/ui/Collapsible";
 
 // shown: demo visitors only; the parts the admin ticked. Undefined = every part.
 export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
@@ -53,13 +55,13 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
       {/* Gated by the "index" demo item: the stage map is an overview, shown with the composite index. */}
       {has("index") && <StageMap level={Math.max(1, ...state.unlocked.map((s) => SKILL_STAGE[s]))} skills={state.skills} />}
       {has("index") && <BadgesPanel />}
-      {has("index") && <section className="grid gap-4 lg:grid-cols-[220px_1fr]">
-        <div className="rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">
+      {has("index") && <Bento>
+        <div className="md:col-span-2 rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">
           <p className="text-xs uppercase tracking-wide text-slate-400">Composite mastery index</p>
           <p className="mt-2 font-mono text-6xl text-sky-200">{idx.score}</p>
           <p className="text-xs text-slate-400">out of 100 · week {week}</p>
         </div>
-        <div className="space-y-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
+        <div className="md:col-span-4 space-y-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
           {([
             ["Accuracy", WEIGHTS.accuracy, idx.parts.accuracy],
             ["Speed percentile", WEIGHTS.speed, idx.parts.speed],
@@ -73,7 +75,7 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
           ))}
           <p className="pt-2 text-xs text-slate-400">Best zero-hint streak: {state.bestZeroHintStreak}. Speed compares your recent drills with your own history.</p>
         </div>
-      </section>}
+      </Bento>}
 
       {has("skills") && <section className="space-y-3" aria-label="Skill mastery">
         <h2 className="text-lg font-semibold">Skill mastery</h2>
@@ -151,9 +153,8 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
 
       {has("assignments") && <AssignmentTracking />}
 
-      {has("history") && <section className="space-y-3" aria-label="Attempt history">
+      {has("history") && <Collapsible summary={<h2 className="text-lg font-semibold">Attempt history</h2>} count={attempts.length}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Attempt history</h2>
           <div className="flex gap-2">
             <button type="button" className="btn" onClick={() => download("report-snapshot.json", JSON.stringify(snap, null, 2), "application/json")}>Export snapshot JSON</button>
             <button type="button" className="btn" onClick={() => download("report-snapshot.md", snapshotMarkdown(snap), "text/markdown")}>Export snapshot Markdown</button>
@@ -181,7 +182,7 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
             </table>
           </div>
         )}
-      </section>}
+      </Collapsible>}
 
       {openTag && <ErrorModal tag={openTag} onClose={() => setOpenTag(null)} />}
     </div>
