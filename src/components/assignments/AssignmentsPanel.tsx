@@ -64,23 +64,23 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
   };
 
   return (
-    <section className="space-y-6" aria-label="Assignments">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
+    <section className="grid gap-6 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start" aria-label="Assignments">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10 lg:col-span-2">
         <div className="space-y-1">
           <h2 className="text-lg font-semibold">Assignments</h2>
           <p className="text-sm text-slate-400">Your teacher sets each assignment from the skills at your current level. Print or download the sheet, complete it, then submit your answers here.</p>
         </div>
       </div>
 
-      {error && <p role="alert" className="no-print text-sm text-amber-300">{error}</p>}
+      {error && <p role="alert" className="no-print text-sm text-amber-300 lg:col-span-2">{error}</p>}
 
-      {list === null && !error && <p className="no-print text-sm text-slate-400">Loading assignments…</p>}
+      {list === null && !error && <p className="no-print text-sm text-slate-400 lg:col-span-2">Loading assignments…</p>}
       {list !== null && sorted.length === 0 && !demo && (
-        <p className="no-print text-sm text-slate-400">No assignments yet. Your teacher will set one for your level, and it will appear here.</p>
+        <p className="no-print text-sm text-slate-400 lg:col-span-2">No assignments yet. Your teacher will set one for your level, and it will appear here.</p>
       )}
 
       {sorted.length > 0 && (
-        <ul className="no-print grid gap-2" aria-label="Assignment list">
+        <ul className="no-print grid content-start gap-2 lg:sticky lg:top-4 lg:col-start-1 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto" aria-label="Assignment list">
           {sorted.map((a) => (
             <li key={a.id}>
               <button type="button" aria-pressed={a.id === selectedId} onClick={() => { setSelectedId(a.id); setIncludeKey(false); }}
@@ -97,7 +97,7 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
       )}
 
       {selected && (
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-start-2">
           <div className="no-print space-y-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
             <h3 className="text-base font-semibold">{selected.title}</h3>
             <p className="text-sm">Level: Stage {selected.level}</p>

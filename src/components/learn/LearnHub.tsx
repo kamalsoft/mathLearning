@@ -69,7 +69,7 @@ export default function LearnHub({ startModuleId, modules = ALL_MODULES, statuse
 
   return (
     <div className="grid min-w-0 gap-8 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
-      <div className="min-w-0">
+      <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
         {done && <p className="mb-3 text-xs text-slate-400">{done}</p>}
         <CourseOutline rows={outline} currentTitle={section.title} onOpen={(id, s_) => go(LEARN_MODULES.findIndex((m) => m.id === id), s_)} />
       </div>

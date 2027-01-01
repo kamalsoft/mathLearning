@@ -95,7 +95,7 @@ export function HelpCenter() {
       <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <HelpSectionIndex sections={visibleSections} />
 
-        <div className="mt-6 min-w-0 space-y-12 lg:mt-0">
+        <div className="mt-6 min-w-0 space-y-8 lg:mt-0">
           {show("guides") && (
             <Section section={section("guides")}>
               {guides.length === 0 ? (
