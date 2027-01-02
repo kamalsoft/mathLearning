@@ -85,14 +85,14 @@ function AppearanceSection() {
   return (
     <div className="card p-5">
       <h3 id={`${uid}-appearance`} className="text-sm font-semibold text-slate-200">Appearance</h3>
-      <div role="radiogroup" aria-labelledby={`${uid}-appearance`} className="mt-3 grid gap-2 sm:grid-cols-3">
+      <div role="radiogroup" aria-labelledby={`${uid}-appearance`} className="mt-3 grid grid-cols-3 gap-2">
         {THEME_OPTIONS.map((o) => (
-          <label key={o.value} className={`flex min-h-10 cursor-pointer flex-col gap-1 rounded-lg p-3 ring-1 ${choice === o.value ? "bg-sky-500/20 ring-sky-400/40" : "ring-white/10 hover:bg-white/5"}`}>
+          <label key={o.value} className={`flex min-h-10 cursor-pointer flex-col gap-1 rounded-lg p-2 ring-1 sm:p-3 ${choice === o.value ? "bg-sky-500/20 ring-sky-400/40" : "ring-white/10 hover:bg-white/5"}`}>
             <span className="flex items-center gap-2 text-sm font-medium text-slate-200">
               <input type="radio" name={`${uid}-theme`} value={o.value} checked={choice === o.value} disabled={busy} onChange={() => pick(o.value)} className="h-4 w-4 accent-sky-500" />
               {o.label}
             </span>
-            <span className="text-xs text-slate-400">{o.text}</span>
+            <span className="text-xs leading-snug text-slate-400">{o.text}</span>
           </label>
         ))}
       </div>
@@ -167,7 +167,7 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
       <div className="space-y-4">
       {has("account") && <div className="card p-5">
         <h3 className="text-sm font-semibold text-slate-200">Account</h3>
-        <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-[120px_1fr]">
+        <dl className="mt-2 grid grid-cols-[100px_1fr] gap-x-3 gap-y-1 text-sm sm:grid-cols-[120px_1fr] sm:gap-2">
           <dt className="text-slate-400">Email</dt><dd className="text-slate-200">{email}</dd>
           <dt className="text-slate-400">Role</dt><dd className="capitalize text-slate-200">{role}</dd>
         </dl>

@@ -30,7 +30,7 @@ export default function BannerStack() {
   return (
     <div className="space-y-2" aria-live="polite">
       {visible.map((b) => (
-        <div key={b.id} role="status" className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ring-1 ${TONE[b.tone]}`}>
+        <div key={b.id} role="status" className={`flex flex-wrap items-center justify-between gap-3 rounded-xl px-3 py-2 text-sm ring-1 sm:px-4 sm:py-3 ${TONE[b.tone]}`}>
           <p><span className="sr-only">{b.tone}: </span>{b.text}</p>
           <div className="flex gap-2">
             {b.action && (
