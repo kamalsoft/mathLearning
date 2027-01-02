@@ -85,7 +85,7 @@ describe("learn first screen: course outline", () => {
     expect(html).toContain("Complete the Foundations check (Module 10, at the end of this page) to open Stage 1");
     expect(html).not.toMatch(/<button[^>]*>(?:(?!<\/button>).)*Tier 1: adding/);
     expect(html).toMatch(/<p[^>]*>(?:(?!<\/p>).)*Tier 1: adding/);
-    expect(html).toContain("Learn one step at a time");
+    expect(html).toContain("Your path");
     expect(html).toContain("modules complete");
   });
 
