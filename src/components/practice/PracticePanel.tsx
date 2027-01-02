@@ -9,6 +9,7 @@ import { dailyPlan } from "@/lib/dailyPlan";
 import DailyPlan from "./DailyPlan";
 import BannerStack from "../progress/BannerStack";
 import Sprint from "./Sprint";
+import Collapsible from "../ui/Collapsible";
 import { selectNext } from "@/lib/session";
 import { mulberry32 } from "@/lib/drillGen";
 import type { DrillSpec, LearnerState } from "@/core/types";
@@ -56,7 +57,35 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
     <BannerStack />
     <DailyPlan plan={plan} onStart={next} />
     <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-      <aside className="space-y-4">
+      <section className="space-y-4 lg:col-start-2 lg:row-start-1" aria-label="Practice item">
+        {practiceLimit ? (
+          <div className="rounded-xl border border-amber-400/40 p-8 text-center">
+            <p role="alert" className="text-amber-200">{practiceLimit}</p>
+          </div>
+        ) : !item ? (
+          <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+            <p className="text-slate-300">Ready when you are.</p>
+            <p className="mt-1 text-sm text-slate-400">A drill is one problem: answer it, get it graded, and your progress updates straight away.</p>
+            <button type="button" className="btn btn-primary mt-4 min-h-10" onClick={next}>Start a drill</button>
+          </div>
+        ) : (
+          <>
+            <p className="text-xs text-slate-400">{SKILL_LABEL[item.skill]} · {item.reason}</p>
+            <DrillRunner
+              key={item.id}
+              spec={item.spec}
+              mod9Required={itemMod9}
+              allowHints
+              onAnswer={(a) => {
+                const r = answer({ spec: item.spec, submitted: a.submitted, hintsUsed: a.hintsUsed, latencyMs: a.latencyMs, mod9Confirmed: a.mod9Confirmed });
+                return r ? { grade: r.grade, remediation: r.remediation } : null;
+              }}
+              onNext={next}
+            />
+          </>
+        )}
+      </section>
+      <aside className="space-y-4 lg:col-start-1 lg:row-start-1">
         <div className="card p-5">
           <p className="text-xs uppercase tracking-wide text-slate-400">Active skill</p>
           <select className="field mt-2 min-h-10 w-full"value={active} onChange={(e) => setActiveSkill(e.target.value as SkillId)} aria-label="Active skill">
@@ -98,8 +127,7 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
           </div>
         ))}
 
-        <div className="card p-5">
-          <p className="text-xs uppercase tracking-wide text-slate-400">Unlocked skills</p>
+        <Collapsible summary={<span className="text-xs uppercase tracking-wide text-slate-400">Unlocked skills</span>} count={state.unlocked.length}>
           <ul className="mt-2 space-y-1 text-sm">
             {SKILL_ORDER.filter((s) => state.unlocked.includes(s)).map((s) => (
               <li key={s} className="flex justify-between gap-2">
@@ -108,37 +136,9 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
               </li>
             ))}
           </ul>
-        </div>
+        </Collapsible>
       </aside>
 
-      <section className="space-y-4" aria-label="Practice item">
-        {practiceLimit ? (
-          <div className="rounded-xl border border-amber-400/40 p-8 text-center">
-            <p role="alert" className="text-amber-200">{practiceLimit}</p>
-          </div>
-        ) : !item ? (
-          <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
-            <p className="text-slate-300">Ready when you are.</p>
-            <p className="mt-1 text-sm text-slate-400">A drill is one problem: answer it, get it graded, and your progress updates straight away.</p>
-            <button type="button" className="btn btn-primary mt-4 min-h-10" onClick={next}>Start a drill</button>
-          </div>
-        ) : (
-          <>
-            <p className="text-xs text-slate-400">{SKILL_LABEL[item.skill]} · {item.reason}</p>
-            <DrillRunner
-              key={item.id}
-              spec={item.spec}
-              mod9Required={itemMod9}
-              allowHints
-              onAnswer={(a) => {
-                const r = answer({ spec: item.spec, submitted: a.submitted, hintsUsed: a.hintsUsed, latencyMs: a.latencyMs, mod9Confirmed: a.mod9Confirmed });
-                return r ? { grade: r.grade, remediation: r.remediation } : null;
-              }}
-              onNext={next}
-            />
-          </>
-        )}
-      </section>
     </div>
     <Sprint />
     </div>
