@@ -9,8 +9,8 @@ export default function AdminShell({ groups, active, onSelect, children }: {
   groups: readonly AdminNavGroup[]; active: string; onSelect: (id: string) => void; children: ReactNode;
 }) {
   return (
-    <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
-      <nav aria-label="Admin sections" className="md:sticky md:top-4">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
+      <nav aria-label="Admin sections" className="min-w-0 md:sticky md:top-4">
         <div className="surface-glass -mx-1 flex gap-4 overflow-x-auto rounded-2xl p-2 md:mx-0 md:block md:space-y-5 md:overflow-visible">
           {groups.map((group) => (
             <div key={group.label} className="flex shrink-0 items-center gap-1 md:block">

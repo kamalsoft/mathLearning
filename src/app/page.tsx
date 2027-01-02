@@ -160,6 +160,8 @@ function Shell() {
     setPortion(ids[next]);
     document.getElementById(`portion-tab-${ids[next]}`)?.focus();
   };
+  // On phones the tab strip scrolls sideways; bring the active tab into view.
+  useEffect(() => { document.getElementById(`portion-tab-${portion}`)?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [portion]);
   const isLocked = (id: PortionId) => isDemo && id !== "admin" && !demoSectionShown(demoAccess, id as DemoSection);
   const lockedHere = isLocked(portion);
   const demoPending = isDemo && demoAccess === null;
@@ -178,13 +180,13 @@ function Shell() {
       <header className="space-y-3">
         <h1 className="sr-only">Mental Math Atelier</h1>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav role="tablist" aria-label="Portions" className="flex flex-wrap gap-2" onKeyDown={onTabKey}>
+          <nav role="tablist" aria-label="Portions" className="-mx-1 flex w-full min-w-0 gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:w-auto md:flex-wrap md:overflow-visible md:p-0" onKeyDown={onTabKey}>
             {tabs.map((p) => {
               const off = isLocked(p.id);
               return (
                 <button key={p.id} id={`portion-tab-${p.id}`} role="tab" aria-selected={portion === p.id} aria-controls="portion-panel" tabIndex={portion === p.id ? 0 : -1}
                   aria-disabled={off ? "true" : undefined} onClick={() => setPortion(p.id)}
-                  className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-4 py-2 text-sm ${portion === p.id ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40" : "bg-[#131a26] text-slate-400 ring-1 ring-white/10 hover:text-slate-200"} ${off ? "opacity-50" : ""}`}>
+                  className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-2 text-sm ${portion === p.id ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/40" : "bg-[#131a26] text-slate-400 ring-1 ring-white/10 hover:text-slate-200"} ${off ? "opacity-50" : ""}`}>
                   {off && <LockIcon />}
                   {p.label}
                 </button>
