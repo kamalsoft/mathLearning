@@ -93,7 +93,7 @@ export default function LearnHub({ startModuleId, modules = ALL_MODULES, statuse
           {section.blocks.map((b, k) => <BlockView key={`${section.id}-${k}`} block={b} locked={practiceLocked} reason={modStatus?.reason ?? null} />)}
         </section>
 
-        <nav className="space-y-3 border-t border-white/10 pt-5" aria-label="Section navigation">
+        <nav className="sticky bottom-0 z-10 card space-y-3 p-4" aria-label="Section navigation">
           {pos >= 0 && <p className="text-center text-xs text-slate-400">{`Lesson ${pos + 1} of ${flat.length} open lessons`}</p>}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
             <button type="button" className="btn min-h-10 sm:flex-1" disabled={pos <= 0}

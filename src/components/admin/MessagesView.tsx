@@ -9,6 +9,7 @@ import StatusBadge from "./ui/StatusBadge";
 import EmptyState from "./ui/EmptyState";
 import Toast from "./ui/Toast";
 import SubmitButton from "@/components/ui/SubmitButton";
+import Collapsible from "@/components/ui/Collapsible";
 
 interface SentMessage {
   id: string; createdAt: string; title: string; body: string;
@@ -77,7 +78,8 @@ export default function MessagesView() {
         <StatCard label="Groups" value={groups.length} />
       </StatGrid>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-        <form onSubmit={send} noValidate className="card p-5 space-y-5" aria-labelledby={`${uid}-compose`}>
+        <Collapsible summary={<span className="text-sm font-semibold text-slate-200">Write a message</span>}>
+<form onSubmit={send} noValidate className="space-y-5" aria-labelledby={`${uid}-compose`}>
           <h4 id={`${uid}-compose`} className="font-semibold text-slate-100">Compose a message</h4>
           <Field id={`${uid}-title`} label="Title" error={errors.title} hint={`${draft.title.length} of ${TITLE_MAX} characters`}>
             {(a) => <input {...a} className="field w-full" value={draft.title} disabled={busy} onChange={(e) => patch({ title: e.target.value })} />}
@@ -121,6 +123,7 @@ export default function MessagesView() {
             <SubmitButton busy={busy} label="Send message" busyLabel="Sending…" className="min-h-10 px-5" />
           </div>
         </form>
+</Collapsible>
 
         <section aria-labelledby={`${uid}-sent`} className="space-y-3">
           <h4 id={`${uid}-sent`} className="font-semibold text-slate-100">Sent messages</h4>

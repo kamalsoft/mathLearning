@@ -12,6 +12,7 @@ import AssignmentTemplatesView from "./AssignmentTemplatesView";
 import AssignmentTrendsView from "./AssignmentTrendsView";
 import { STATUS_TEXT, cellClass, dur, fieldClass, loadAllAssignmentRows, loadLearners, type AdminAssignmentRow } from "./assignmentAdminShared";
 import SubmitButton from "@/components/ui/SubmitButton";
+import Collapsible from "@/components/ui/Collapsible";
 
 type Section = "templates" | "assign" | "status" | "trends";
 const SECTIONS = [
@@ -94,7 +95,8 @@ function AssignSection() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={onSubmit} aria-label="Create and assign" className="card p-5 space-y-5">
+      <Collapsible summary={<span className="text-sm font-semibold text-slate-200">New assignment</span>}>
+<form onSubmit={onSubmit} aria-label="Create and assign" className="space-y-5">
         <div className="space-y-1">
           <label htmlFor="assign-learner" className="block text-sm font-medium">Learner</label>
           {learners === null ? <LoadingState label="Loading learners…" /> : learners.length === 0 ? (
@@ -144,6 +146,7 @@ function AssignSection() {
         {conflict && <p className="text-sm text-amber-300">Replacing removes the open assignment that has no submissions yet. Submitted work is never removed.</p>}
         {lastDue && <p className="text-xs text-slate-400">The last assignment rotates on {lastDue}.</p>}
       </form>
+</Collapsible>
       <Toast message={toast?.message ?? null} tone={toast?.tone ?? "ok"} onDismiss={() => setToast(null)} />
     </div>
   );
