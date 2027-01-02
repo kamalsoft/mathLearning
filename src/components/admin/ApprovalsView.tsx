@@ -56,7 +56,7 @@ export default function ApprovalsView() {
       ) : (
         <ul className="grid gap-4 lg:grid-cols-2">
           {pending.map((u) => (
-            <li key={u.id} className="space-y-4 rounded-xl bg-[#131a26] p-5 ring-1 ring-white/10">
+            <li key={u.id} className="card p-5 space-y-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate font-semibold text-slate-100">{u.name}</p>

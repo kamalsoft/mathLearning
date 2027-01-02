@@ -96,7 +96,7 @@ export default function AssignmentTemplatesView() {
       {data && data.total > 0 && (
         <>
           <p className="text-sm text-slate-400" aria-live="polite">{data.total} templates</p>
-          <div className="overflow-x-auto rounded-2xl bg-[#131a26] ring-1 ring-white/10">
+          <div className="card p-5 overflow-x-auto">
             <table className="w-full text-left text-sm md:min-w-[720px]">
               <caption className="sr-only">Assignment templates</caption>
               <thead className="sr-only md:not-sr-only md:table-header-group">
@@ -139,7 +139,7 @@ export default function AssignmentTemplatesView() {
                   <h4 className="font-mono text-sm">{detail.id} · used {detail.timesUsed} {detail.timesUsed === 1 ? "time" : "times"}</h4>
                   <ol className="grid gap-2 sm:grid-cols-2">
                     {detail.items.map((i) => (
-                      <li key={i.n} className="rounded-lg bg-[#131a26] p-3 font-mono text-sm ring-1 ring-white/10">
+                      <li key={i.n} className="card p-5 font-mono text-sm">
                         <span className="text-slate-400">{i.n}.</span> {i.prompt} <span className="text-slate-400">=</span> <span className="text-emerald-300">{i.answer}</span>
                       </li>
                     ))}

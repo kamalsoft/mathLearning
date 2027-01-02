@@ -67,7 +67,7 @@ export function HelpCenter() {
         </Section>
       )}
 
-      <div className="space-y-3 rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+      <div className="card p-5 space-y-3">
         <div className="space-y-1">
           <label htmlFor="help-search" className="text-sm font-medium text-slate-200">Search guides and questions</label>
           <input

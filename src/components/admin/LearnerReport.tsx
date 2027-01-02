@@ -53,7 +53,7 @@ export default function LearnerReport({ userId, onGroupSaved }: { userId: string
   };
 
   return (
-    <article aria-label={`Report for ${report.user.name}`} className="min-w-0 space-y-6 rounded-xl bg-[#131a26] p-5 ring-1 ring-white/10">
+    <article aria-label={`Report for ${report.user.name}`} className="card p-5 min-w-0 space-y-6">
       <header className="space-y-3">
         <div className="space-y-1">
           <h3 className="text-lg font-semibold">{report.user.name}</h3>

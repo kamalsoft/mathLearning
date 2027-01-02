@@ -5,7 +5,7 @@ export default function Collapsible({ summary, count, defaultOpen = false, child
   summary: ReactNode; count?: number; defaultOpen?: boolean; children: ReactNode;
 }) {
   return (
-    <details open={defaultOpen} className="group surface-glass min-w-0 rounded-2xl">
+    <details open={defaultOpen} className="group card min-w-0">
       <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-3 [&::-webkit-details-marker]:hidden [outline-offset:2px] focus-visible:[outline:2px_solid_var(--focus)]">
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           {summary}

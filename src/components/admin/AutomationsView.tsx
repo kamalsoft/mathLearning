@@ -110,7 +110,7 @@ export default function AutomationsView() {
       <Toast message={message?.text ?? null} tone={message?.tone ?? "ok"} onDismiss={() => setMessage(null)} />
 
       {editing !== null && (
-        <form onSubmit={save} noValidate aria-labelledby={`${uid}-form-title`} className="grid gap-6 rounded-2xl bg-[#131a26] p-5 ring-1 ring-white/10 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
+        <form onSubmit={save} noValidate aria-labelledby={`${uid}-form-title`} className="card p-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
           <div className="space-y-4">
             <h4 id={`${uid}-form-title`} className="font-semibold text-slate-100">{editing === "new" ? "New rule" : "Edit rule"}</h4>
             <div className="space-y-1">
@@ -159,7 +159,7 @@ export default function AutomationsView() {
           <aside aria-labelledby={`${uid}-preview`} className="space-y-3 rounded-xl bg-[#0f1624] p-4 ring-1 ring-white/10 lg:self-start">
             <h4 id={`${uid}-preview`} className="text-sm font-semibold text-slate-200">Live preview</h4>
             <p className="text-xs text-slate-400">{AUDIENCE_WORDS[draft.audience]}. {TRIGGER_WORDS[draft.trigger]}, {previewDelay}.</p>
-            <div className="rounded-lg bg-[#131a26] p-3 ring-1 ring-white/10">
+            <div className="card p-5">
               <p className="font-medium text-slate-100">{draft.title.trim() || "Your message title"}</p>
               <p className="mt-1 whitespace-pre-line text-sm text-slate-300">{draft.body.trim() || "Your message body appears here."}</p>
             </div>
@@ -176,7 +176,7 @@ export default function AutomationsView() {
           {rules.map((rule) => {
             const nameId = `${uid}-${rule.id}-name`;
             return (
-              <li key={rule.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#131a26] p-4 ring-1 ring-white/10">
+              <li key={rule.id} className="card p-5 flex flex-wrap items-center justify-between gap-4">
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h4 id={nameId} className="font-semibold text-slate-100">{rule.name}</h4>

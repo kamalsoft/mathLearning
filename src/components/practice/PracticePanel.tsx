@@ -57,7 +57,7 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
     <DailyPlan plan={plan} onStart={next} />
     <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
       <aside className="space-y-4">
-        <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+        <div className="card p-5">
           <p className="text-xs uppercase tracking-wide text-slate-400">Active skill</p>
           <select className="field mt-2 min-h-10 w-full"value={active} onChange={(e) => setActiveSkill(e.target.value as SkillId)} aria-label="Active skill">
             {state.unlocked.map((s) => <option key={s} value={s}>{SKILL_LABEL[s]} · Stage {SKILL_STAGE[s]}</option>)}
@@ -98,7 +98,7 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
           </div>
         ))}
 
-        <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+        <div className="card p-5">
           <p className="text-xs uppercase tracking-wide text-slate-400">Unlocked skills</p>
           <ul className="mt-2 space-y-1 text-sm">
             {SKILL_ORDER.filter((s) => state.unlocked.includes(s)).map((s) => (

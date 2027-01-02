@@ -77,7 +77,7 @@ export function HelpFaq({ items }: { items: FaqItem[] }) {
       </div>
 
       {items.length === 0 && (
-        <p className="rounded-xl bg-[#131a26] p-4 text-slate-300 ring-1 ring-white/10">
+        <p className="card p-5 text-slate-300">
           No questions match. Try a shorter word, or contact your administrator.
         </p>
       )}
@@ -88,7 +88,7 @@ export function HelpFaq({ items }: { items: FaqItem[] }) {
           <div
             key={item.id}
             id={`${HASH_PREFIX}${item.id}`}
-            className="scroll-mt-24 rounded-xl bg-[#131a26] ring-1 ring-white/10"
+            className="card p-5 scroll-mt-24"
           >
             <h4>
               <button

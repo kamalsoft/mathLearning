@@ -76,7 +76,7 @@ export default function Walkthrough({ skill, digits = 3, caption }: { skill: Sta
   };
 
   if (!ex || !step) {
-    return <p className="rounded-xl border border-white/10 bg-[#131a26] p-4 text-sm text-slate-400">Loading this hour's example…</p>;
+    return <p className="card p-5 text-sm text-slate-400">Loading this hour's example…</p>;
   }
 
   // Cells left to right as written: "0", then the digits. Column index i sits at position m - i.

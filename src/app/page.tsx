@@ -22,7 +22,6 @@ import SettingsPanel from "@/components/settings/SettingsPanel";
 import AdminPanel from "@/components/admin/AdminPanel";
 import { SKILL_LABEL, SKILL_STAGE, type SkillId } from "@/lib/skills";
 import { LEARN_MODULES } from "@/content/learn";
-import Collapsible from "@/components/ui/Collapsible";
 
 const PORTIONS = [
   { id: "learn", label: "Learn" },
@@ -175,10 +174,10 @@ function Shell() {
   const stageTitle = STAGE_CARDS.find((c) => c.stage === level)?.title;
   const nextText = state ? nextUnlockText(state, rules, path) : null;
   return (
-    <main className="mx-auto max-w-7xl space-y-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="space-y-4">
-          <h1 className="sr-only">Mental Math Atelier</h1>
+    <main className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
+      <header className="space-y-3">
+        <h1 className="sr-only">Mental Math Atelier</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <nav role="tablist" aria-label="Portions" className="flex flex-wrap gap-2" onKeyDown={onTabKey}>
             {tabs.map((p) => {
               const off = isLocked(p.id);
@@ -192,22 +191,22 @@ function Shell() {
               );
             })}
           </nav>
-        </div>
-        <div className="w-full space-y-3 text-xs text-slate-400 sm:w-auto sm:text-right">
-          <p className="text-base font-medium text-slate-100">{user?.name}</p>
-          <div className="space-y-2 rounded-xl bg-[#131a26] p-4 text-left ring-1 ring-white/10 sm:ml-auto sm:max-w-sm">
-            <p className="text-sm text-slate-200">Stage {level ?? "…"}{stageTitle && <span className="text-slate-400"> · {stageTitle}</span>}</p>
-            <p role="status" aria-live="polite" title={message ?? undefined} className={`font-medium ${SYNC_TONE[status]}`}>{SYNC_TEXT[status]}</p>
-            <Collapsible summary={<span className="text-slate-300">Progress details</span>}>
-              {state && <p>Active skill: <span className="text-slate-200">{SKILL_LABEL[state.activeSkill]}</span></p>}
-              {nextText && <p className="text-slate-300">{nextText}</p>}
-              {message && <p className="break-words text-slate-400">{message}</p>}
-            </Collapsible>
-          </div>
-          <div className="flex items-center justify-end gap-2">
-            <Link href="/help" className="btn inline-flex min-h-10 items-center">Help &amp; FAQ</Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-1 text-sm font-medium text-slate-100">{user?.name}</span>
             <button type="button" className="btn min-h-10" onClick={() => void signOut()}>Sign out</button>
           </div>
+        </div>
+        <div className="card flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm text-slate-300">
+          <span className="text-slate-200">Stage {level ?? "…"}{stageTitle && <span className="text-slate-400"> · {stageTitle}</span>}</span>
+          <span role="status" aria-live="polite" title={message ?? undefined} className={`font-medium ${SYNC_TONE[status]}`}>{SYNC_TEXT[status]}</span>
+          <details className="text-xs text-slate-400">
+            <summary className="min-h-10 cursor-pointer py-2 text-slate-300">Progress details</summary>
+            <div className="space-y-1 pb-2">
+              {state && <p>Active skill: <span className="text-slate-200">{SKILL_LABEL[state.activeSkill]}</span></p>}
+              {nextText && <p className="text-slate-300">{nextText}</p>}
+              {message && <p className="break-words">{message}</p>}
+            </div>
+          </details>
         </div>
       </header>
 

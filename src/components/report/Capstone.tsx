@@ -101,7 +101,7 @@ export default function Capstone({ week }: { week: number }) {
   const mod9Required = current ? SKILL_STAGE[current.skill] >= 2 || week >= 3 : false;
 
   return (
-    <section className="space-y-4 rounded-2xl bg-[#131a26] p-5 ring-1 ring-white/10" aria-label="Adaptive capstone quiz">
+    <section className="card p-5 space-y-4" aria-label="Adaptive capstone quiz">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold">Adaptive capstone</h3>

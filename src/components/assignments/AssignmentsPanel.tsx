@@ -65,9 +65,9 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
 
   return (
     <section className="grid gap-6 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)] lg:items-start" aria-label="Assignments">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10 lg:col-span-2">
+      <div className="card p-5 no-print flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">Assignments</h2>
+          <h2 className="text-xl font-semibold">Assignments</h2>
           <p className="text-sm text-slate-400">Your teacher sets each assignment from the skills at your current level. Print or download the sheet, complete it, then submit your answers here.</p>
         </div>
       </div>
@@ -98,7 +98,7 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
 
       {selected && (
         <div className="min-w-0 space-y-6 lg:col-start-2">
-          <div className="no-print space-y-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
+          <div className="card p-5 no-print space-y-3">
             <h3 className="text-base font-semibold">{selected.title}</h3>
             <p className="text-sm">Level: Stage {selected.level}</p>
             <p className="text-sm text-slate-300">Why this level: this assignment uses the skills you have unlocked at Stage {selected.level}{" "}
@@ -113,7 +113,7 @@ export default function AssignmentsPanel({ demoItems }: { demoItems?: string[] }
             </div>
           </div>
 
-          <article className="worksheet-print assignment-print rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10" aria-label="Learner sheet">
+          <article className="card p-5 worksheet-print assignment-print" aria-label="Learner sheet">
             <h3 className="text-xl font-semibold">{sheet?.title}</h3>
             <p className="mb-4 text-sm text-slate-400">Level: Stage {selected.level} · {selected.items.length} items</p>
             <p className="mb-6 text-sm">Name: <span className="inline-block w-72 border-b border-current" /></p>

@@ -5,7 +5,7 @@ import type { DailyPlan as Plan } from "@/lib/dailyPlan";
 
 export default function DailyPlan({ plan, onStart }: { plan: Plan; onStart: () => void }) {
   return (
-    <section aria-label="Today's plan" className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+    <section aria-label="Today's plan" className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wide text-slate-400">Daily plan · week {plan.week}</p>

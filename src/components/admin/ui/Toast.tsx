@@ -4,7 +4,7 @@ export default function Toast({ message, tone, onDismiss }: { message: string | 
   const isError = tone === "error";
   return (
     <div role={isError ? "alert" : "status"} aria-live={isError ? "assertive" : "polite"}
-      className="fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-start gap-3 rounded-xl bg-[#131a26] p-4 text-sm shadow-lg ring-1 ring-white/10 md:inset-x-auto md:bottom-6 md:right-6">
+      className="card p-5 fixed inset-x-4 bottom-20 z-50 mx-auto flex max-w-md items-start gap-3 text-sm shadow-lg md:inset-x-auto md:bottom-6 md:right-6">
       <span aria-hidden="true" className={`mt-1 size-2 shrink-0 rounded-full ${isError ? "bg-rose-400" : "bg-emerald-400"}`} />
       <p className={`flex-1 ${isError ? "text-rose-200" : "text-emerald-200"}`}>{message}</p>
       <button type="button" onClick={onDismiss} aria-label="Dismiss message"

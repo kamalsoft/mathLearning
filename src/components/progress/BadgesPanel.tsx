@@ -17,7 +17,7 @@ export default function BadgesPanel() {
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {badges.map((b) => (
-          <li key={b.id} className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+          <li key={b.id} className="card p-5">
             <p className="font-medium">{b.title}</p>
             <p className="mt-1 text-xs text-slate-400">{b.description}</p>
             <p className="mt-2 text-sm">

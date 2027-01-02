@@ -65,7 +65,7 @@ export default function PathView() {
         {PATH_STAGES.map((stage) => {
           const list = draft.stages[stage];
           return (
-            <section key={stage} aria-labelledby={`path-stage-${stage}`} className="space-y-3 rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+            <section key={stage} aria-labelledby={`path-stage-${stage}`} className="card p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h4 id={`path-stage-${stage}`} className="font-semibold text-slate-100">Stage {stage}</h4>
                 <span className="text-xs text-slate-400">{list.length} {list.length === 1 ? "skill" : "skills"}</span>

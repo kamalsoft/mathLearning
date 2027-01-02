@@ -77,7 +77,7 @@ export default function LearnHub({ startModuleId, modules = ALL_MODULES, statuse
       <article className="min-w-0 max-w-[68ch] space-y-8">
         <header className="space-y-2">
           <p className="text-sm font-medium text-sky-300">Learn one step at a time</p>
-          <h2 className="text-3xl font-semibold leading-tight text-slate-50">{mod.title}</h2>
+          <h2 className="text-xl font-semibold text-slate-50">{mod.title}</h2>
           <p className="text-sm text-slate-400">
             {`Module ${numberOf(mod.id)} of ${LEARN_ORDER.length} · Lesson ${si + 1} of ${mod.sections.length}`}
             {progress && <> · {progress}</>}
@@ -88,7 +88,7 @@ export default function LearnHub({ startModuleId, modules = ALL_MODULES, statuse
         </header>
 
         <section className="space-y-6" aria-label={section.title}>
-          <h3 ref={headingRef} tabIndex={-1} className="text-xl font-semibold text-slate-50">{section.title}</h3>
+          <h3 ref={headingRef} tabIndex={-1} className="text-lg font-semibold text-slate-50">{section.title}</h3>
           {/* Keyed by lesson so checkpoints, try-it and steppers reset when the learner moves on. */}
           {section.blocks.map((b, k) => <BlockView key={`${section.id}-${k}`} block={b} locked={practiceLocked} reason={modStatus?.reason ?? null} />)}
         </section>

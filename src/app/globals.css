@@ -188,6 +188,13 @@ select.field { font-family: inherit; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
+/* Content card: the one surface used for every panel in the app. Padding is a Tailwind class (p-5), so utilities still apply. */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+
 /* Scroll reveal for each child of a container (cards in a list). Visible by default where unsupported. */
 @supports (animation-timeline: view()) {
   .reveal-children > * {
