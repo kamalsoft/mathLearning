@@ -134,6 +134,20 @@ function Shell() {
     window.addEventListener("studio:navigate", go);
     return () => window.removeEventListener("studio:navigate", go);
   }, []);
+  // The open tab lives in the URL hash (#practice), so a reload or a shared link reopens the same tab.
+  useEffect(() => {
+    const ids: string[] = [...PORTIONS.map((p) => p.id), ADMIN_TAB.id];
+    const fromHash = () => {
+      const h = window.location.hash.slice(1);
+      if (ids.includes(h)) setPortion(h as PortionId);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
+  useEffect(() => {
+    if (window.location.hash.slice(1) !== portion) window.history.replaceState(null, "", `#${portion}`);
+  }, [portion]);
   const { state, status, message, rules, path } = useStudio();
   const { user, signOut } = useAuth();
   const tabs = user?.role === "admin" ? [...PORTIONS, ADMIN_TAB] : PORTIONS;
