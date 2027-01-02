@@ -63,7 +63,7 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
             <p role="alert" className="text-amber-200">{practiceLimit}</p>
           </div>
         ) : !item ? (
-          <div className="rounded-xl border border-dashed border-white/15 p-8 text-center">
+          <div className="rounded-xl border border-dashed border-white/15 p-5 text-center sm:p-8">
             <p className="text-slate-300">Ready when you are.</p>
             <p className="mt-1 text-sm text-slate-400">A drill is one problem: answer it, get it graded, and your progress updates straight away.</p>
             <button type="button" className="btn btn-primary mt-4 min-h-10" onClick={next}>Start a drill</button>
@@ -91,7 +91,7 @@ export default function PracticePanel({ onOpenLearn, allowedSkills }: { onOpenLe
           <select className="field mt-2 min-h-10 w-full"value={active} onChange={(e) => setActiveSkill(e.target.value as SkillId)} aria-label="Active skill">
             {state.unlocked.map((s) => <option key={s} value={s}>{SKILL_LABEL[s]} · Stage {SKILL_STAGE[s]}</option>)}
           </select>
-          <dl className="mt-3 space-y-1 text-sm">
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm lg:block lg:space-y-1">
             <div className="flex justify-between"><dt className="text-slate-400">Stage</dt><dd>{SKILL_STAGE[active]}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-400">Week</dt><dd>{week}</dd></div>
             <div className="flex justify-between"><dt className="text-slate-400">mod-9 check</dt><dd>{mod9Required ? "required" : "optional"}</dd></div>

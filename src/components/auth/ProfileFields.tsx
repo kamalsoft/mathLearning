@@ -15,7 +15,7 @@ export default function ProfileFields({ values, errors, onChange, disabled }: {
   const goalId = `${uid}-goal`;
   const select = "field w-full";
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-4 sm:gap-4">
       <Field id={`${uid}-age`} label="Age band" error={errors["profile.ageBand"]}>
         {(a) => (
           <select {...a} className={select} value={values.ageBand} disabled={disabled} onChange={(e) => onChange({ ageBand: e.target.value })}>
@@ -24,15 +24,15 @@ export default function ProfileFields({ values, errors, onChange, disabled }: {
           </select>
         )}
       </Field>
-      <Field id={`${uid}-study`} label="Study level" error={errors["profile.studyLevel"]}>
+      <div className="col-span-2 sm:col-span-1">      <Field id={`${uid}-study`} label="Study level" error={errors["profile.studyLevel"]}>
         {(a) => (
           <select {...a} className={select} value={values.studyLevel} disabled={disabled} onChange={(e) => onChange({ studyLevel: e.target.value })}>
             <option value="">Choose…</option>
             {STUDY_LEVELS.map((s) => <option key={s} value={s}>{STUDY_LEVEL_LABEL[s]}</option>)}
           </select>
         )}
-      </Field>
-      <div className="sm:col-span-2">
+      </Field></div>
+      <div className="col-span-2">
         <Field id={goalId} label="Goal (optional)" hint="What you want to be able to do with mental math, for example: check bills quickly, or prepare for exams."
           error={errors["profile.goal"]}>
           {(a) => (
