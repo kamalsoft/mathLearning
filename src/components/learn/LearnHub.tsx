@@ -74,7 +74,7 @@ export default function LearnHub({ startModuleId, modules = ALL_MODULES, statuse
         <CourseOutline rows={outline} currentTitle={section.title} onOpen={(id, s_) => go(LEARN_MODULES.findIndex((m) => m.id === id), s_)} />
       </div>
 
-      <article className="min-w-0 max-w-[68ch] space-y-8">
+      <article className="min-w-0 max-w-[68ch] space-y-6 sm:space-y-8">
         <header className="card space-y-3 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">{`Module ${numberOf(mod.id)} of ${LEARN_ORDER.length}`}</p>
@@ -95,10 +95,10 @@ export default function LearnHub({ startModuleId, modules = ALL_MODULES, statuse
           {section.blocks.map((b, k) => <BlockView key={`${section.id}-${k}`} block={b} locked={practiceLocked} reason={modStatus?.reason ?? null} />)}
         </section>
 
-        <nav className="sticky bottom-0 z-10 card space-y-3 p-4" aria-label="Section navigation">
-          {pos >= 0 && <p className="text-center text-xs text-slate-400">{`Lesson ${pos + 1} of ${flat.length} open lessons`}</p>}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-            <button type="button" className="btn min-h-10 sm:flex-1" disabled={pos <= 0}
+        <nav className="sticky bottom-0 z-10 card space-y-2 p-3 sm:space-y-3 sm:p-4" aria-label="Section navigation">
+          {pos >= 0 && <p className="sr-only text-center text-xs text-slate-400 sm:not-sr-only">{`Lesson ${pos + 1} of ${flat.length} open lessons`}</p>}
+          <div className="flex gap-2 sm:flex-row sm:items-stretch sm:gap-3">
+            <button type="button" className="btn min-h-10 flex-1 sm:flex-1" disabled={pos <= 0}
               onClick={() => { const [id, s_] = flat[pos - 1]; go(LEARN_MODULES.findIndex((m) => m.id === id), s_); }}><span aria-hidden="true">← </span>Previous lesson</button>
             {endOfOpen
               ? <div className="flex flex-col gap-2 text-sm text-slate-300 sm:flex-1 sm:items-end sm:text-right">
