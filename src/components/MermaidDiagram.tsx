@@ -26,7 +26,7 @@ export default function MermaidDiagram({ chart, caption }: { chart: string; capt
   }, [chart, id]);
 
   return (
-    <figure className="rounded-xl border border-white/10 bg-[#131a26] p-4">
+    <figure className="card p-5">
       {error ? (
         <div role="alert" className="space-y-2">
           <p className="text-sm text-amber-300">Diagram could not render: {error}</p>

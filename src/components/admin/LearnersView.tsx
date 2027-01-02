@@ -288,7 +288,7 @@ export default function LearnersView() {
       )}
 
       {selectedUser && (
-        <section ref={panelRef} tabIndex={-1} aria-labelledby="learner-details-title" className="max-h-[80vh] space-y-4 overflow-y-auto rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10 focus:outline-none">
+        <section ref={panelRef} tabIndex={-1} aria-labelledby="learner-details-title" className="card p-5 max-h-[80vh] space-y-4 overflow-y-auto focus:outline-none">
           <header className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-wrap items-start justify-between gap-3 border-b border-white/10 bg-[#131a26] p-4">
             <div className="space-y-1">
               <h4 id="learner-details-title" className="text-base font-semibold text-slate-100">{selectedUser.name}</h4>
@@ -343,7 +343,7 @@ export default function LearnersView() {
       )}
 
       {selectedLead && (
-        <section ref={panelRef} tabIndex={-1} aria-labelledby="lead-details-title" className="max-h-[80vh] space-y-4 overflow-y-auto rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10 focus:outline-none">
+        <section ref={panelRef} tabIndex={-1} aria-labelledby="lead-details-title" className="card p-5 max-h-[80vh] space-y-4 overflow-y-auto focus:outline-none">
           <header className="sticky top-0 z-10 -mx-4 -mt-4 flex flex-wrap items-start justify-between gap-3 border-b border-white/10 bg-[#131a26] p-4">
             <div className="space-y-1">
               <h4 id="lead-details-title" className="text-base font-semibold text-slate-100">{selectedLead.name}</h4>

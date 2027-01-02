@@ -27,7 +27,7 @@ export default function Inbox() {
   }
 
   return (
-    <section aria-labelledby="inbox-title" className="space-y-3 rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+    <section aria-labelledby="inbox-title" className="card p-5 space-y-3">
       <h3 id="inbox-title" className="text-sm font-semibold text-slate-200">Messages</h3>
       <p aria-live="polite" className="text-xs text-slate-400">
         {messages ? `${unreadCount(messages)} unread` : ""}

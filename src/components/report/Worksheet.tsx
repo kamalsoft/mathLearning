@@ -44,7 +44,7 @@ export default function Worksheet() {
 
   return (
     <section className="space-y-6" aria-label="Printable worksheet">
-      <div className="no-print space-y-4 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
+      <div className="card p-5 no-print space-y-4">
         <h2 className="text-lg font-semibold">Printable worksheet</h2>
         <fieldset>
           <legend className="mb-2 text-sm text-slate-400">Skills (unlocked only)</legend>
@@ -80,7 +80,7 @@ export default function Worksheet() {
       </div>
 
       {ws && (
-        <article className="worksheet-print rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
+        <article className="card p-5 worksheet-print">
           <h3 className="text-xl font-semibold">{ws.title}</h3>
           <p className="mb-4 text-sm text-slate-400">Seed {ws.seed} · {ws.items.length} items</p>
           <p className="mb-6 text-sm">Name: <span className="inline-block w-72 border-b border-current" /></p>

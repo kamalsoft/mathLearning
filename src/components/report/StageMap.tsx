@@ -9,7 +9,7 @@ export function StageMap({ level, skills }: { level: number; skills: Partial<Rec
   const mastered = stageSkills.filter((s) => isMastered(skills[s])).length;
 
   return (
-    <section aria-labelledby="stage-map-title" className="min-w-0 space-y-4 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
+    <section aria-labelledby="stage-map-title" className="card p-5 min-w-0 space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="stage-map-title" className="text-lg font-semibold">Stage map</h2>
         <p className="text-sm font-medium text-slate-200">{levelSummary(level, STAGE_CARDS.length, mastered, stageSkills.length)}</p>

@@ -89,7 +89,7 @@ export default function Sprint() {
   const needMod9 = !!spec && needsMod9Panel(spec) && mod9(spec.skill);
 
   return (
-    <section aria-label="Timed sprint" className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10 space-y-4">
+    <section aria-label="Timed sprint" className="card p-5 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs uppercase tracking-wide text-slate-400">Timed sprint · 60 seconds · no hints</p>

@@ -57,7 +57,7 @@ function GroupTable({ title, groups, name, empty, mono }: { title: string; group
     <section aria-label={title} className="space-y-2">
       <h4 className="text-sm font-semibold text-slate-200">{title}</h4>
       {groups.length === 0 ? <EmptyState title={empty} /> : (
-        <div className="overflow-x-auto rounded-2xl bg-[#131a26] ring-1 ring-white/10">
+        <div className="card p-5 overflow-x-auto">
           <table className="w-full text-left text-sm md:min-w-[640px]">
             <caption className="sr-only">{title}</caption>
             <thead className="sr-only md:not-sr-only md:table-header-group">

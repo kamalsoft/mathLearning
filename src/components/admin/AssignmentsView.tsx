@@ -94,7 +94,7 @@ function AssignSection() {
 
   return (
     <div className="space-y-6">
-      <form onSubmit={onSubmit} aria-label="Create and assign" className="space-y-5 rounded-2xl bg-[#131a26] p-5 ring-1 ring-white/10">
+      <form onSubmit={onSubmit} aria-label="Create and assign" className="card p-5 space-y-5">
         <div className="space-y-1">
           <label htmlFor="assign-learner" className="block text-sm font-medium">Learner</label>
           {learners === null ? <LoadingState label="Loading learners…" /> : learners.length === 0 ? (
@@ -180,7 +180,7 @@ function LearnerStatusSection() {
         <input id="status-search" type="search" className={`${fieldClass} sm:max-w-sm`} value={search} placeholder="Name or email" onChange={(e) => setSearch(e.target.value)} />
       </div>
       {visible.length === 0 ? <EmptyState title="No learners match" hint="Try a different name or email." /> : (
-        <div className="overflow-x-auto rounded-2xl bg-[#131a26] ring-1 ring-white/10">
+        <div className="card p-5 overflow-x-auto">
           <table className="w-full text-left text-sm md:min-w-[720px]">
             <caption className="sr-only">Assignment status for each learner</caption>
             <thead className="sr-only md:not-sr-only md:table-header-group">

@@ -42,7 +42,7 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
   // BUG-006: no practice yet means no metrics at all, only the empty state. Demo accounts are seeded with attempts.
   if (firstRun && attempts.length === 0) {
     return (
-      <section className="rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10" aria-labelledby="report-empty-title">
+      <section className="card p-5 text-center" aria-labelledby="report-empty-title">
         <h2 id="report-empty-title" className="text-lg font-semibold">No progress yet</h2>
         <p className="mt-2 text-sm text-slate-400">Start a drill to see your report.</p>
       </section>
@@ -50,18 +50,18 @@ export default function ReportSuite({ shown }: { shown?: string[] } = {}) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <BannerStack />
       {/* Gated by the "index" demo item: the stage map is an overview, shown with the composite index. */}
       {has("index") && <StageMap level={Math.max(1, ...state.unlocked.map((s) => SKILL_STAGE[s]))} skills={state.skills} />}
       {has("index") && <BadgesPanel />}
       {has("index") && <Bento>
-        <div className="md:col-span-2 rounded-2xl bg-[#131a26] p-6 text-center ring-1 ring-white/10">
+        <div className="card p-5 md:col-span-2 text-center">
           <p className="text-xs uppercase tracking-wide text-slate-400">Composite mastery index</p>
           <p className="mt-2 font-mono text-6xl text-sky-200">{idx.score}</p>
           <p className="text-xs text-slate-400">out of 100 · week {week}</p>
         </div>
-        <div className="md:col-span-4 space-y-3 rounded-2xl bg-[#131a26] p-6 ring-1 ring-white/10">
+        <div className="card p-5 md:col-span-4 space-y-3">
           {([
             ["Accuracy", WEIGHTS.accuracy, idx.parts.accuracy],
             ["Speed percentile", WEIGHTS.speed, idx.parts.speed],

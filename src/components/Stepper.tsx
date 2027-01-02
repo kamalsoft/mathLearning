@@ -22,7 +22,7 @@ export default function Stepper({ spec, caption }: { spec: DrillSpec; caption?: 
 
   return (
     <figure
-      className="space-y-3 rounded-xl border border-white/10 bg-[#131a26] p-4"
+      className="card p-5 space-y-3"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowRight") setI((x) => Math.min(steps.length - 1, x + 1));

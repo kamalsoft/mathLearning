@@ -50,7 +50,7 @@ function AppearanceSection() {
 
   if (user?.isDemo) {
     return (
-      <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+      <div className="card p-5">
         <h3 id={`${uid}-appearance`} className="text-sm font-semibold text-slate-200">Appearance</h3>
         <p className="mt-3 text-sm text-slate-200">Light (demo)</p>
         <p className="mt-1 text-xs text-slate-400">The demo always uses the light theme. Sign up to choose Light, Dark or System.</p>
@@ -83,7 +83,7 @@ function AppearanceSection() {
   }
 
   return (
-    <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+    <div className="card p-5">
       <h3 id={`${uid}-appearance`} className="text-sm font-semibold text-slate-200">Appearance</h3>
       <div role="radiogroup" aria-labelledby={`${uid}-appearance`} className="mt-3 grid gap-2 sm:grid-cols-3">
         {THEME_OPTIONS.map((o) => (
@@ -155,7 +155,7 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
   }
 
   return (
-    <section aria-labelledby={`${uid}-title`} className="space-y-8">
+    <section aria-labelledby={`${uid}-title`} className="space-y-6">
       <div>
         <h2 id={`${uid}-title`} className="text-xl font-semibold">Settings</h2>
         <p className="text-sm text-slate-400">Change how your account and daily practice are set up.</p>
@@ -164,7 +164,7 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
       {has("appearance") && <AppearanceSection />}
 
-      {has("account") && <div className="rounded-xl bg-[#131a26] p-4 ring-1 ring-white/10">
+      {has("account") && <div className="card p-5">
         <h3 className="text-sm font-semibold text-slate-200">Account</h3>
         <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-[120px_1fr]">
           <dt className="text-slate-400">Email</dt><dd className="text-slate-200">{email}</dd>

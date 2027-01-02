@@ -77,7 +77,7 @@ export default function MessagesView() {
         <StatCard label="Groups" value={groups.length} />
       </StatGrid>
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:items-start">
-        <form onSubmit={send} noValidate className="space-y-5 rounded-xl bg-[#131a26] p-5 ring-1 ring-white/10" aria-labelledby={`${uid}-compose`}>
+        <form onSubmit={send} noValidate className="card p-5 space-y-5" aria-labelledby={`${uid}-compose`}>
           <h4 id={`${uid}-compose`} className="font-semibold text-slate-100">Compose a message</h4>
           <Field id={`${uid}-title`} label="Title" error={errors.title} hint={`${draft.title.length} of ${TITLE_MAX} characters`}>
             {(a) => <input {...a} className="field w-full" value={draft.title} disabled={busy} onChange={(e) => patch({ title: e.target.value })} />}
@@ -127,7 +127,7 @@ export default function MessagesView() {
           {sent === null ? <p className="text-slate-400">Loading…</p> : sent.length === 0 ? <EmptyState title="No messages sent yet." hint="Messages you send appear here." /> : (
             <ul className="space-y-2">
               {sent.map((m) => (
-                <li key={m.id} className="space-y-1 rounded-lg bg-[#131a26] p-4 text-sm ring-1 ring-white/10">
+                <li key={m.id} className="card p-5 space-y-1 text-sm">
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-medium text-slate-100">{m.title}</p>
                     <StatusBadge tone="neutral">{AUDIENCE_LABEL[m.audience]}</StatusBadge>

@@ -8,5 +8,5 @@ export function Bento({ children, className = "" }: { children: ReactNode; class
 
 // One glass card in the grid. `span` sets its width from md up.
 export function BentoCard({ span = "wide", children, className = "" }: { span?: BentoSpan; children: ReactNode; className?: string }) {
-  return <div className={`surface-glass min-w-0 rounded-2xl p-5 md:p-6 ${spanClass(span)} ${className}`.trim()}>{children}</div>;
+  return <div className={`card min-w-0 p-5 ${spanClass(span)} ${className}`.trim()}>{children}</div>;
 }

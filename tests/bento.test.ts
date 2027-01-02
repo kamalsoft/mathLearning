@@ -15,11 +15,11 @@ describe("spanClass", () => {
 });
 
 describe("Bento and BentoCard", () => {
-  it("stacks on phones and uses the glass surface on each card", () => {
+  it("stacks on phones and uses the shared card on each card", () => {
     const out = renderToStaticMarkup(createElement(Bento, { children: createElement(BentoCard, { span: "half", children: "x" }) }));
     expect(out).toContain("grid-cols-1");
     expect(out).toContain("md:grid-cols-6");
-    expect(out).toContain("surface-glass");
+    expect(out).toContain("card");
     expect(out).toContain("md:col-span-3");
   });
 });
