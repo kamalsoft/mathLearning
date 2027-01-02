@@ -75,15 +75,17 @@ export default function LearnHub({ startModuleId, modules = ALL_MODULES, statuse
       </div>
 
       <article className="min-w-0 max-w-[68ch] space-y-8">
-        <header className="space-y-2">
-          <p className="text-sm font-medium text-sky-300">Learn one step at a time</p>
+        <header className="card space-y-3 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">{`Module ${numberOf(mod.id)} of ${LEARN_ORDER.length}`}</p>
+            <button type="button" className="btn min-h-10" onClick={() => openTab("report")}>See your stage map</button>
+          </div>
           <h2 className="text-xl font-semibold text-slate-50">{mod.title}</h2>
-          <p className="text-sm text-slate-400">
-            {`Module ${numberOf(mod.id)} of ${LEARN_ORDER.length} · Lesson ${si + 1} of ${mod.sections.length}`}
-            {progress && <> · {progress}</>}
-          </p>
           <p className="text-base text-slate-300">{mod.blurb}</p>
-          <button type="button" className="btn min-h-10 w-fit" onClick={() => openTab("report")}>See your stage map</button>
+          <div className="flex flex-wrap gap-2 text-xs text-slate-300">
+            <span className="rounded-full border border-white/15 px-2.5 py-0.5">{`Lesson ${si + 1} of ${mod.sections.length}`}</span>
+            {progress && <span className="rounded-full border border-white/15 px-2.5 py-0.5">{progress}</span>}
+          </div>
           {lessonLine(modStatus) && <p className="text-sm text-slate-300">{lessonLine(modStatus)}</p>}
         </header>
 
