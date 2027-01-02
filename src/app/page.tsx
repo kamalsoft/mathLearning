@@ -193,8 +193,8 @@ function Shell() {
     <main className="mx-auto w-full max-w-7xl space-y-6 p-4 md:p-6">
       <header className="space-y-3">
         <h1 className="sr-only">Mental Math Atelier</h1>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav role="tablist" aria-label="Portions" className="-mx-1 flex w-full min-w-0 gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:w-auto md:flex-wrap md:overflow-visible md:p-0" onKeyDown={onTabKey}>
+        <div className="flex flex-wrap items-center gap-3">
+          <nav role="tablist" aria-label="Portions" className="-mx-1 flex w-full min-w-0 gap-2 overflow-x-auto px-1 pb-1 md:mx-0 md:w-auto md:shrink-0 md:flex-wrap md:overflow-visible md:p-0" onKeyDown={onTabKey}>
             {tabs.map((p) => {
               const off = isLocked(p.id);
               return (
@@ -207,12 +207,7 @@ function Shell() {
               );
             })}
           </nav>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-1 text-sm font-medium text-slate-100">{user?.name}</span>
-            <button type="button" className="btn min-h-10" onClick={() => void signOut()}>Sign out</button>
-          </div>
-        </div>
-        <div className="card flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm text-slate-300">
+        <div className="card order-last flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-sm text-slate-300 md:order-none md:w-auto md:min-w-0 md:flex-1">
           <span className="text-slate-200">Stage {level ?? "…"}{stageTitle && <span className="text-slate-400"> · {stageTitle}</span>}</span>
           <span role="status" aria-live="polite" title={message ?? undefined} className={`font-medium ${SYNC_TONE[status]}`}>{SYNC_TEXT[status]}</span>
           <details className="text-xs text-slate-400">
@@ -223,6 +218,11 @@ function Shell() {
               {message && <p className="break-words">{message}</p>}
             </div>
           </details>
+        </div>
+          <div className="flex flex-wrap items-center gap-2 md:shrink-0">
+            <span className="px-1 text-sm font-medium text-slate-100">{user?.name}</span>
+            <button type="button" className="btn min-h-10" onClick={() => void signOut()}>Sign out</button>
+          </div>
         </div>
       </header>
 

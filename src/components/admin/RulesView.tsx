@@ -59,9 +59,9 @@ export default function RulesView() {
         <p>Tightening these rules can lock learners on earlier skills. A higher threshold, a longer window or more attempts means learners need more drills before the next stage opens.</p>
       </div>
       {DEFAULT_RULES.stages.map((def: StageRules, i) => (
-        <fieldset key={def.stage} className="card p-5 space-y-4">
+        <fieldset key={def.stage} className="card p-5 space-y-3">
           <legend className="px-1 font-semibold text-slate-100">Stage {def.stage}</legend>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FIELDS.map((f) => {
               const id = `${uid}-${i}-${f.key}`;
               const err = errors[`stages[${i}].${f.key}`];

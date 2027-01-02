@@ -1,5 +1,6 @@
 "use client";
 
+import Collapsible from "@/components/ui/Collapsible";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { FAQ } from "@/lib/faq";
@@ -106,18 +107,18 @@ export function HelpCenter() {
                 </p>
               ) : (
                 guides.map((g) => (
-                  <article key={g.id} id={`help-guide-${g.id}`} className={`${CARD} scroll-mt-6 space-y-3`}>
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-lg font-semibold text-slate-100">{g.title}</h3>
-                      <p className="text-xs text-slate-400">Topic: {g.category}</p>
-                    </div>
-                    <ol className="list-decimal space-y-2 pl-5 text-slate-300">
-                      {g.steps.map((step) => <li key={step}>{step}</li>)}
-                    </ol>
-                    <p className="text-slate-300">
-                      <span className="font-medium text-slate-200">You should see: </span>{g.youSee}
-                    </p>
-                    <Link href="/" className={`${LINK_BTN} self-start`}>Open the {g.tab} tab</Link>
+                  <article key={g.id} id={`help-guide-${g.id}`} className="scroll-mt-6">
+                    <Collapsible
+                      summary={<span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5"><span className="text-lg font-semibold text-slate-100">{g.title}</span><span className="text-xs text-slate-400">Topic: {g.category}</span></span>}
+                      count={g.steps.length}>
+                      <ol className="list-decimal space-y-2 pl-5 text-slate-300">
+                        {g.steps.map((step) => <li key={step}>{step}</li>)}
+                      </ol>
+                      <p className="text-slate-300">
+                        <span className="font-medium text-slate-200">You should see: </span>{g.youSee}
+                      </p>
+                      <Link href="/" className={`${LINK_BTN} self-start`}>Open the {g.tab} tab</Link>
+                    </Collapsible>
                   </article>
                 ))
               )}
@@ -132,6 +133,7 @@ export function HelpCenter() {
 
           {show("progress") && (
             <Section section={section("progress")}>
+              <Collapsible summary={<span className="text-sm font-medium text-slate-200">Show details</span>}>
               <div className="space-y-3">
                 <h3 className="text-lg font-semibold text-slate-100">Sync messages in the header</h3>
                 <dl className="grid gap-3 md:grid-cols-2">
@@ -148,23 +150,29 @@ export function HelpCenter() {
                 <h3 className="text-lg font-semibold text-slate-100">Locked</h3>
                 <NoteList items={LOCKED_NOTES} />
               </div>
+              </Collapsible>
             </Section>
           )}
 
           {show("demo") && (
             <Section section={section("demo")}>
+              <Collapsible summary={<span className="text-sm font-medium text-slate-200">Show details</span>}>
               <NoteList items={DEMO_NOTES} />
+              </Collapsible>
             </Section>
           )}
 
           {show("accounts") && (
             <Section section={section("accounts")}>
+              <Collapsible summary={<span className="text-sm font-medium text-slate-200">Show details</span>}>
               <NoteList items={ACCOUNT_NOTES} />
+              </Collapsible>
             </Section>
           )}
 
           {show("troubleshooting") && (
             <Section section={section("troubleshooting")}>
+              <Collapsible summary={<span className="text-sm font-medium text-slate-200">Show details</span>}>
               <dl className="grid gap-3 md:grid-cols-2">
                 {TROUBLESHOOTING.map((t) => (
                   <div key={t.problem} className={CARD}>
@@ -173,11 +181,13 @@ export function HelpCenter() {
                   </div>
                 ))}
               </dl>
+              </Collapsible>
             </Section>
           )}
 
           {show("glossary") && (
             <Section section={section("glossary")}>
+              <Collapsible summary={<span className="text-sm font-medium text-slate-200">Show details</span>}>
               <dl className="grid gap-3 md:grid-cols-2">
                 {GLOSSARY.map((g) => (
                   <div key={g.term} className={CARD}>
@@ -186,11 +196,13 @@ export function HelpCenter() {
                   </div>
                 ))}
               </dl>
+              </Collapsible>
             </Section>
           )}
 
           {show("keyboard") && (
             <Section section={section("keyboard")}>
+              <Collapsible summary={<span className="text-sm font-medium text-slate-200">Show details</span>}>
               <dl className="grid gap-3 md:grid-cols-2">
                 {KEYBOARD_NOTES.map((k) => (
                   <div key={k.keys} className={CARD}>
@@ -199,6 +211,7 @@ export function HelpCenter() {
                   </div>
                 ))}
               </dl>
+              </Collapsible>
             </Section>
           )}
 

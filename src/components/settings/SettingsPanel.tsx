@@ -164,6 +164,7 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
       {has("appearance") && <AppearanceSection />}
 
+      <div className="space-y-4">
       {has("account") && <div className="card p-5">
         <h3 className="text-sm font-semibold text-slate-200">Account</h3>
         <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-[120px_1fr]">
@@ -171,6 +172,8 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
           <dt className="text-slate-400">Role</dt><dd className="capitalize text-slate-200">{role}</dd>
         </dl>
       </div>}
+      <Inbox />
+      </div>
       </div>
 
       {has("account") && <form onSubmit={save} noValidate className="space-y-6">
@@ -198,7 +201,6 @@ function SettingsForm({ initial, email, role, refresh, signOut, shown }: {
         </div>
       </form>}
 
-      <Inbox />
     </section>
   );
 }
